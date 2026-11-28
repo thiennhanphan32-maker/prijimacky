@@ -42,3 +42,16 @@ test("validateRich rejects broken rich text", () => {
   ];
   for (const r of bad) assert.ok(validateRich(r).length >= 1, JSON.stringify(r));
 });
+
+test("richToText uses U+2212 for negative plain numbers", () => {
+  assert.equal(richToText([{ frac: [-3, 4] }]), "\u22123/4");
+  assert.equal(richToText([{ pow: [-2, 2] }]), "\u22122\u00B2");
+  assert.equal(richToText([{ sqrt: -4 }]), "\u221A\u22124");
+});
+
+test("validateRich rejects a zero denominator and non-finite numbers", () => {
+  assert.ok(validateRich([{ frac: [1, 0] }]).length >= 1);
+  assert.ok(validateRich([{ frac: [NaN, 2] }]).length >= 1);
+  assert.deepEqual(validateRich([{ frac: [0, 2] }]), []);
+  assert.deepEqual(validateRich([{ frac: [1, [{ pow: ["x", 2] }]] }]), []);
+});

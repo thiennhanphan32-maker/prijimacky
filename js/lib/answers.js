@@ -4,6 +4,7 @@ import { richToText } from "./rich.js";
 
 const GROUPED = /^(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d+))?$/;
 const FRACTION = /^(-?)(\d+)\/(\d+)$/;
+const THOUSANDS_FRACTION = /^(-?)(\d{1,3}(?:[ \u00A0]\d{3})+)\/(\d+)$/;
 const MIXED = /^-?\d+[  ]+\d+\/\d+$/;
 
 const HINTS = {
@@ -12,6 +13,11 @@ const HINTS = {
   mixed: "Smíšené číslo zapiš jako zlomek, třeba 3/2.",
   "zero-denominator": "Jmenovatel nesmí být 0.",
 };
+
+function isProperMixed(t) {
+  const m = /^-?\d+[ \u00A0]+(\d+)\/(\d+)$/.exec(t);
+  return m !== null && Number(m[1]) < Number(m[2]);
+}
 
 const fail = (reason) => ({ ok: false, reason });
 
@@ -29,7 +35,8 @@ export function parseNumber(text, { unit } = {}) {
   else if (unit) t = stripSuffix(t, unit);
   if (t === "") return fail("format");
 
-  const f = FRACTION.exec(t);
+  const tf = THOUSANDS_FRACTION.exec(t);
+  const f = tf && !isProperMixed(t) ? [t, tf[1], tf[2].replace(/[ \u00A0]/g, ""), tf[3]] : FRACTION.exec(t);
   if (f) {
     const n = Number(f[2]) * (f[1] ? -1 : 1);
     const d = Number(f[3]);

@@ -11,7 +11,7 @@ function gapIndexes(rich, found = new Set()) {
     if (seg === null || typeof seg !== "object") continue;
     if (Array.isArray(seg)) gapIndexes(seg, found);
     else if ("gap" in seg) found.add(seg.gap);
-    else if ("frac" in seg) seg.frac.forEach((p) => Array.isArray(p) && gapIndexes(p, found));
+    else if ("frac" in seg && Array.isArray(seg.frac)) seg.frac.forEach((p) => Array.isArray(p) && gapIndexes(p, found));
     else if ("sqrt" in seg && Array.isArray(seg.sqrt)) gapIndexes(seg.sqrt, found);
   }
   return found;

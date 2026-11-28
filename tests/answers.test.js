@@ -159,3 +159,15 @@ test("checkAnswer letter", () => {
   assert.deepEqual(checkAnswer(q, ["í"]), { correct: false, expected: "býk", details: [false] });
   assert.equal(checkAnswer(q, []).correct, false);
 });
+
+test("parseNumber: real mixed numbers vs thousands before a slash", () => {
+  assert.equal(reason("1 1/2"), "mixed");
+  assert.equal(reason("2 3/5"), "mixed");
+  const r = parseNumber("1 200/3");
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value, { n: 400, d: 1 });
+  assert.deepEqual(r.raw, { n: 1200, d: 3 });
+  assert.equal(r.isFraction, true);
+  assert.deepEqual(parseNumber(`1${S}200/3`).raw, { n: 1200, d: 3 });
+  assert.deepEqual(parseNumber(`${M}1 200/3`).raw, { n: -1200, d: 3 });
+});

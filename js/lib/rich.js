@@ -7,6 +7,7 @@ const superscript = (n) =>
     .replace("-", MINUS)
     .replace(/\d/g, (c) => SUPERSCRIPT[Number(c)]);
 
+const numberText = (n) => String(n).replace("-", MINUS);
 const isRich = (x) => Array.isArray(x);
 const hasFrac = (rich) => rich.some((s) => s !== null && typeof s === "object" && "frac" in s);
 
@@ -15,7 +16,7 @@ function partToText(part, fills) {
     const text = richToText(part, fills);
     return hasFrac(part) ? `(${text})` : text;
   }
-  return String(part);
+  return numberText(part);
 }
 
 export function richToText(rich, fills) {
@@ -23,17 +24,18 @@ export function richToText(rich, fills) {
   for (const seg of rich) {
     if (typeof seg === "string") out += seg;
     else if ("frac" in seg) out += `${partToText(seg.frac[0], fills)}/${partToText(seg.frac[1], fills)}`;
-    else if ("pow" in seg) out += String(seg.pow[0]) + superscript(seg.pow[1]);
+    else if ("pow" in seg) out += numberText(seg.pow[0]) + superscript(seg.pow[1]);
     else if ("sqrt" in seg) {
-      out += isRich(seg.sqrt) ? `√(${richToText(seg.sqrt, fills)})` : `√${seg.sqrt}`;
+      out += isRich(seg.sqrt) ? `√(${richToText(seg.sqrt, fills)})` : `√${numberText(seg.sqrt)}`;
     } else if ("gap" in seg) out += fills && fills[seg.gap] !== undefined ? fills[seg.gap] : "_";
   }
   return out;
 }
 
-function validatePart(part, where, errors) {
+function validatePart(part, where, errors, nonZero = false) {
   if (typeof part === "number") {
     if (!Number.isFinite(part)) errors.push(`${where}: number is not finite`);
+    else if (nonZero && part === 0) errors.push(`${where}: denominator is 0`);
   } else if (isRich(part)) {
     errors.push(...validateRich(part).map((e) => `${where}: ${e}`));
   } else errors.push(`${where}: must be a number or Rich`);
@@ -61,7 +63,7 @@ export function validateRich(rich) {
     const v = seg[key];
     if (key === "frac") {
       if (!Array.isArray(v) || v.length !== 2) errors.push(`${where}: frac needs two parts`);
-      else v.forEach((p, j) => validatePart(p, `${where}.frac[${j}]`, errors));
+      else v.forEach((p, j) => validatePart(p, `${where}.frac[${j}]`, errors, j === 1));
     } else if (key === "pow") {
       const ok =
         Array.isArray(v) &&

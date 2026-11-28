@@ -82,3 +82,17 @@ test("broken questions are rejected", () => {
   }
   assert.ok(validateQuestion(null).length >= 1);
 });
+
+test("validateQuestion does not throw on a malformed letter prompt", () => {
+  const q = {
+    ref: "b:cj-pravopis-iy/b1",
+    topicId: "cj-pravopis-iy",
+    kind: "letter",
+    prompt: ["a", { frac: 5 }, { gap: 0 }],
+    gaps: [{ options: ["i", "y"], correct: "y" }],
+    solution: [["x"]],
+  };
+  let errors;
+  assert.doesNotThrow(() => { errors = validateQuestion(q); });
+  assert.ok(errors.length >= 1);
+});
