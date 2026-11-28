@@ -1,0 +1,114 @@
+{
+  "listing": {
+    "ma": "https://prijimacky.cermat.gov.cz/menu/testova-zadani-k-procvicovani/testova-zadani-v-pdf/ctyrlete-obory-matematika.html",
+    "cj": "https://prijimacky.cermat.gov.cz/menu/testova-zadani-k-procvicovani/testova-zadani-v-pdf/ctyrlete-obory-cesky-jazyk-a-literatura.html"
+  },
+  "practiceApps": [
+    {
+      "name": "Procvičování testů a úloh",
+      "url": "https://procvicprijimacky.cermat.cz/"
+    },
+    {
+      "name": "TAU – trénuj a uč se",
+      "url": "https://tau.cermat.cz/"
+    }
+  ],
+  "tests": [
+    {
+      "id": "ma-2026-1",
+      "subject": "ma",
+      "year": 2026,
+      "attempt": "1. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9A_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9A_2026_KSR.pdf"
+    },
+    {
+      "id": "ma-2026-2",
+      "subject": "ma",
+      "year": 2026,
+      "attempt": "2. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9B_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9B_2026_KSR.pdf"
+    },
+    {
+      "id": "ma-2026-n1",
+      "subject": "ma",
+      "year": 2026,
+      "attempt": "1. náhradní termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/M9C_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9C_2026_KSR.pdf"
+    },
+    {
+      "id": "ma-2026-n2",
+      "subject": "ma",
+      "year": 2026,
+      "attempt": "2. náhradní termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/M9D_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/M9D_2026_KSR.pdf"
+    },
+    {
+      "id": "ma-2025-1",
+      "subject": "ma",
+      "year": 2025,
+      "attempt": "1. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/M9A_2025_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/M9A_2025_rozsireny_klic.pdf"
+    },
+    {
+      "id": "ma-2025-2",
+      "subject": "ma",
+      "year": 2025,
+      "attempt": "2. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/M9B_2025_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/M9B_2025_rozsireny_klic.pdf"
+    },
+    {
+      "id": "cj-2026-1",
+      "subject": "cj",
+      "year": 2026,
+      "attempt": "1. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/C9A_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/C9A_2026_KSR.pdf"
+    },
+    {
+      "id": "cj-2026-2",
+      "subject": "cj",
+      "year": 2026,
+      "attempt": "2. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/C9B_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/C9B_2026_KSR.pdf"
+    },
+    {
+      "id": "cj-2026-n1",
+      "subject": "cj",
+      "year": 2026,
+      "attempt": "1. náhradní termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/C9C_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/C9C_2026_KSR.pdf"
+    },
+    {
+      "id": "cj-2026-n2",
+      "subject": "cj",
+      "year": 2026,
+      "attempt": "2. náhradní termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/C9D_2026_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/C9D_2026_KSR.pdf"
+    },
+    {
+      "id": "cj-2025-1",
+      "subject": "cj",
+      "year": 2025,
+      "attempt": "1. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/C9A_2025_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/C9A_2025_roz%C5%A1%C3%AD%C5%99en%C3%BD_kl%C3%AD%C4%8D.pdf"
+    },
+    {
+      "id": "cj-2025-2",
+      "subject": "cj",
+      "year": 2025,
+      "attempt": "2. řádný termín",
+      "test": "https://prijimacky.cermat.gov.cz/files/files/C9B_2025_TS.pdf",
+      "key": "https://prijimacky.cermat.gov.cz/files/files/dokumenty/C9B_2025_roz%C5%A1%C3%AD%C5%99en%C3%BD_kl%C3%AD%C4%8D.pdf"
+    }
+  ]
+}

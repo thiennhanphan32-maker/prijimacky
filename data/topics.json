@@ -1,0 +1,325 @@
+{
+  "areas": [
+    {
+      "id": "ma-cisla",
+      "subject": "ma",
+      "name": "Čísla a výpočty"
+    },
+    {
+      "id": "ma-algebra",
+      "subject": "ma",
+      "name": "Výrazy a rovnice"
+    },
+    {
+      "id": "ma-data",
+      "subject": "ma",
+      "name": "Závislosti a data"
+    },
+    {
+      "id": "ma-geometrie",
+      "subject": "ma",
+      "name": "Geometrie"
+    },
+    {
+      "id": "ma-uvaha",
+      "subject": "ma",
+      "name": "Úlohy na přemýšlení"
+    },
+    {
+      "id": "cj-text",
+      "subject": "cj",
+      "name": "Porozumění textu"
+    },
+    {
+      "id": "cj-sloh",
+      "subject": "cj",
+      "name": "Komunikace a sloh"
+    },
+    {
+      "id": "cj-pravopis",
+      "subject": "cj",
+      "name": "Pravopis"
+    },
+    {
+      "id": "cj-slova",
+      "subject": "cj",
+      "name": "Slovní zásoba a tvoření slov"
+    },
+    {
+      "id": "cj-skladba",
+      "subject": "cj",
+      "name": "Skladba"
+    },
+    {
+      "id": "cj-tvary",
+      "subject": "cj",
+      "name": "Tvarosloví"
+    },
+    {
+      "id": "cj-literatura",
+      "subject": "cj",
+      "name": "Literatura"
+    }
+  ],
+  "topics": [
+    {
+      "id": "ma-delitelnost",
+      "area": "ma-cisla",
+      "name": "Dělitelnost, NSN a NSD",
+      "about": "Násobky a dělitelé, znaky dělitelnosti, prvočísla, rozklad na prvočinitele, NSN a NSD dvou čísel."
+    },
+    {
+      "id": "ma-cela-cisla",
+      "area": "ma-cisla",
+      "name": "Celá čísla",
+      "about": "Kladná a záporná čísla, číselná osa, opačné číslo, počítání s celými čísly."
+    },
+    {
+      "id": "ma-desetinna",
+      "area": "ma-cisla",
+      "name": "Desetinná čísla",
+      "about": "Počítání s desetinnými čísly, násobení a dělení 10, 100, 0,1 a 0,01, zaokrouhlování a odhad."
+    },
+    {
+      "id": "ma-zlomky",
+      "area": "ma-cisla",
+      "name": "Zlomky",
+      "about": "Krácení a rozšiřování, sčítání, odčítání, násobení a dělení, smíšená čísla, složený zlomek, převod na desetinné číslo."
+    },
+    {
+      "id": "ma-mocniny",
+      "area": "ma-cisla",
+      "name": "Mocniny a odmocniny",
+      "about": "Druhá mocnina a odmocnina, mocniny čísla 10, umocnění zlomku a součinu, výrazy s mocninami."
+    },
+    {
+      "id": "ma-procenta",
+      "area": "ma-cisla",
+      "name": "Procenta a úroky",
+      "about": "Základ, procentová část a počet procent, zdražení a sleva, úrok a daň z úroku."
+    },
+    {
+      "id": "ma-pomer",
+      "area": "ma-cisla",
+      "name": "Poměr a měřítko",
+      "about": "Dělení v daném poměru, zvětšení a zmenšení v poměru, postupný poměr, měřítko mapy a plánu."
+    },
+    {
+      "id": "ma-vyrazy",
+      "area": "ma-algebra",
+      "name": "Výrazy s proměnnou",
+      "about": "Hodnota výrazu, sčítání, odčítání a násobení mnohočlenů, vytýkání, umocnění dvojčlenu."
+    },
+    {
+      "id": "ma-rovnice",
+      "area": "ma-algebra",
+      "name": "Lineární rovnice",
+      "about": "Řešení rovnic se závorkami i zlomky, zkouška, kolik má rovnice řešení."
+    },
+    {
+      "id": "ma-soustavy",
+      "area": "ma-algebra",
+      "name": "Soustavy dvou rovnic",
+      "about": "Soustava dvou rovnic se dvěma neznámými, řešená libovolnou metodou."
+    },
+    {
+      "id": "ma-slovni-ulohy",
+      "area": "ma-algebra",
+      "name": "Slovní úlohy",
+      "about": "Zápis slovní úlohy rovnicí, úlohy z praxe, posouzení a ověření výsledku."
+    },
+    {
+      "id": "ma-umernost",
+      "area": "ma-data",
+      "name": "Přímá a nepřímá úměrnost",
+      "about": "Přímá a nepřímá úměrnost v tabulce a grafu, trojčlenka."
+    },
+    {
+      "id": "ma-data",
+      "area": "ma-data",
+      "name": "Tabulky, grafy a průměr",
+      "about": "Tabulky, sloupcové a kruhové diagramy, četnost, aritmetický průměr, souřadnice bodu."
+    },
+    {
+      "id": "ma-jednotky",
+      "area": "ma-data",
+      "name": "Převody jednotek",
+      "about": "Jednotky délky, obsahu, objemu, hmotnosti a času a převody mezi nimi."
+    },
+    {
+      "id": "ma-uhly",
+      "area": "ma-geometrie",
+      "name": "Úhly",
+      "about": "Druhy úhlů, jednotky, vrcholové, vedlejší, střídavé a souhlasné úhly, součet úhlů v trojúhelníku."
+    },
+    {
+      "id": "ma-utvary",
+      "area": "ma-geometrie",
+      "name": "Trojúhelníky a čtyřúhelníky",
+      "about": "Druhy trojúhelníků a čtyřúhelníků, trojúhelníková nerovnost, výška trojúhelníku, rovnoběžníky, lichoběžníky, pravidelné mnohoúhelníky."
+    },
+    {
+      "id": "ma-obvody-obsahy",
+      "area": "ma-geometrie",
+      "name": "Obvody a obsahy",
+      "about": "Obvod a obsah čtverce, obdélníku, trojúhelníku, rovnoběžníku, lichoběžníku a složených útvarů."
+    },
+    {
+      "id": "ma-kruh",
+      "area": "ma-geometrie",
+      "name": "Kruh a kružnice",
+      "about": "Délka kružnice, obvod a obsah kruhu, číslo π, vzájemná poloha kružnice a přímky a dvou kružnic."
+    },
+    {
+      "id": "ma-pythagoras",
+      "area": "ma-geometrie",
+      "name": "Pythagorova věta",
+      "about": "Výpočet stran pravoúhlého trojúhelníku, úhlopříčky v kvádru a krychli, úlohy z praxe."
+    },
+    {
+      "id": "ma-shodnost-podobnost",
+      "area": "ma-geometrie",
+      "name": "Shodnost a podobnost",
+      "about": "Shodné a podobné trojúhelníky, věty sss, sus, usu a uu, poměr podobnosti."
+    },
+    {
+      "id": "ma-soumernost",
+      "area": "ma-geometrie",
+      "name": "Osová a středová souměrnost",
+      "about": "Osově a středově souměrné útvary, osa a střed souměrnosti, obraz útvaru."
+    },
+    {
+      "id": "ma-telesa",
+      "area": "ma-geometrie",
+      "name": "Tělesa",
+      "about": "Krychle, kvádr a hranol: objem, povrch a síť. Jehlan a válec: jak vypadají, síť a pohledy."
+    },
+    {
+      "id": "ma-konstrukce",
+      "area": "ma-geometrie",
+      "name": "Konstrukční úlohy",
+      "about": "Osa úsečky a úhlu, trojúhelníky (sss, sus, usu), čtyřúhelníky, kružnice. Rýsuje se na papíře.",
+      "paperOnly": true
+    },
+    {
+      "id": "ma-uvaha",
+      "area": "ma-uvaha",
+      "name": "Úlohy na úsudek",
+      "about": "Úlohy na úsudek, jednoduchá kombinatorika bez vzorců, číselné a obrázkové řady, prostorová představivost."
+    },
+    {
+      "id": "cj-porozumeni",
+      "area": "cj-text",
+      "name": "Porozumění textu",
+      "about": "Hlavní myšlenka a nadpis, podstatné informace a klíčová slova, práce s tabulkou, grafem a definicí."
+    },
+    {
+      "id": "cj-fakta-nazory",
+      "area": "cj-text",
+      "name": "Fakta, názory a manipulace",
+      "about": "Fakta a názory, nadsázka a manipulace, porovnání informací z více zdrojů, úplnost sdělení."
+    },
+    {
+      "id": "cj-navaznost",
+      "area": "cj-sloh",
+      "name": "Návaznost textu",
+      "about": "Seřazení částí textu, doplnění vynechané části, odhad pokračování textu."
+    },
+    {
+      "id": "cj-komunikace",
+      "area": "cj-sloh",
+      "name": "Účel textu a komunikační situace",
+      "about": "Účel textu a záměr autora, vhodná slova pro danou situaci, druh výpovědi a znaménko na konci věty."
+    },
+    {
+      "id": "cj-utvary",
+      "area": "cj-sloh",
+      "name": "Slohové útvary",
+      "about": "Dopis, žádost, inzerát, zpráva, oznámení, popis, vypravování, úvaha, výklad a další útvary."
+    },
+    {
+      "id": "cj-pravopis-iy",
+      "area": "cj-pravopis",
+      "name": "Pravopis i/y (vyjmenovaná slova)",
+      "about": "I/y po obojetných souhláskách ve vyjmenovaných a příbuzných slovech."
+    },
+    {
+      "id": "cj-koncovky",
+      "area": "cj-pravopis",
+      "name": "Koncovky a shoda přísudku s podmětem",
+      "about": "I/y v koncovkách podstatných a přídavných jmen a shoda přísudku s podmětem."
+    },
+    {
+      "id": "cj-pravopis-dalsi",
+      "area": "cj-pravopis",
+      "name": "Další pravopis",
+      "about": "Mě/mně, bě/bje, vě/vje, předpony s/z, zdvojené souhlásky, velká písmena, přejatá slova."
+    },
+    {
+      "id": "cj-carky",
+      "area": "cj-pravopis",
+      "name": "Čárky a interpunkce",
+      "about": "Čárky ve větě a v souvětí, interpunkce v přímé řeči."
+    },
+    {
+      "id": "cj-vyznam-slov",
+      "area": "cj-slova",
+      "name": "Význam slov",
+      "about": "Význam slova v textu, přenesený význam, ustálená spojení, přísloví a rčení, synonyma, antonyma, slova nadřazená a podřazená."
+    },
+    {
+      "id": "cj-spisovnost",
+      "area": "cj-slova",
+      "name": "Spisovná a nespisovná slova",
+      "about": "Spisovné a nespisovné výrazy, citově zabarvená slova a zdrobněliny, přejatá slova a jejich české náhrady."
+    },
+    {
+      "id": "cj-stavba-slov",
+      "area": "cj-slova",
+      "name": "Stavba slov",
+      "about": "Předpona, kořen a přípona, slova příbuzná, hláska, slabika a písmeno."
+    },
+    {
+      "id": "cj-vetne-cleny",
+      "area": "cj-skladba",
+      "name": "Větné členy",
+      "about": "Podmět a přísudek, předmět, přívlastek, příslovečná určení, několikanásobné větné členy."
+    },
+    {
+      "id": "cj-souveti",
+      "area": "cj-skladba",
+      "name": "Souvětí",
+      "about": "Věta hlavní a vedlejší, druhy vedlejších vět, vztahy mezi větami, spojovací výrazy."
+    },
+    {
+      "id": "cj-vystavba-vet",
+      "area": "cj-skladba",
+      "name": "Stavba věty a přímá řeč",
+      "about": "Věta jednoduchá a souvětí, chyby ve stavbě vět, přímá a nepřímá řeč."
+    },
+    {
+      "id": "cj-slovni-druhy",
+      "area": "cj-tvary",
+      "name": "Slovní druhy",
+      "about": "Ohebné a neohebné slovní druhy, totéž slovo jako jiný slovní druh."
+    },
+    {
+      "id": "cj-mluvnicke-kategorie",
+      "area": "cj-tvary",
+      "name": "Mluvnické kategorie a tvary slov",
+      "about": "Pád, číslo, rod a vzor, druhy přídavných jmen a zájmen, stupňování, mluvnické kategorie sloves, správné tvary slov."
+    },
+    {
+      "id": "cj-lit-pojmy",
+      "area": "cj-literatura",
+      "name": "Literární pojmy",
+      "about": "Téma, kompozice, próza a poezie, verš, sloka, rým, metafora, personifikace, přirovnání, kontrast."
+    },
+    {
+      "id": "cj-lit-druhy",
+      "area": "cj-literatura",
+      "name": "Literární druhy a žánry",
+      "about": "Lyrika, epika a drama, literární žánry, umělecký a neumělecký text."
+    }
+  ]
+}
