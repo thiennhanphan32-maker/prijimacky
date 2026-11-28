@@ -1,0 +1,46 @@
+// Made by tools/build-sw.mjs. Do not edit: change the template there and run node tools/build-sw.mjs
+// Keeps the app's own files on the device so it opens without internet. Progress lives in localStorage, not in the cache.
+
+const VERSION = "e3b0c44298fc";
+const FILES = [
+  "./"
+];
+const CACHE = `prijimacky-${VERSION}`;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      // cache: "reload" skips the browser's own HTTP cache, so a new version never stores old files.
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("prijimacky-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(
+    caches.open(CACHE).then(async (cache) => {
+      const hit = await cache.match(request, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        return await fetch(request);
+      } catch (err) {
+        // Offline: any page address inside the app opens the app itself.
+        const app = request.mode === "navigate" && (await cache.match("./"));
+        if (app) return app;
+        throw err;
+      }
+    }),
+  );
+});
