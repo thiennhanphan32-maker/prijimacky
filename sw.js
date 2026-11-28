@@ -1,13 +1,14 @@
 // Made by tools/build-sw.mjs. Do not edit: change the template there and run node tools/build-sw.mjs
 // Keeps the app's own files on the device so it opens without internet. Progress lives in localStorage, not in the cache.
 
-const VERSION = "53c4463263ae";
+const VERSION = "e3da582e4505";
 const FILES = [
   "./",
   "data/tests.json",
   "data/topics.json",
   "js/config.js",
   "js/lib/answers.js",
+  "js/lib/backup.js",
   "js/lib/dates.js",
   "js/lib/format.js",
   "js/lib/fraction.js",
@@ -17,7 +18,9 @@ const FILES = [
   "js/lib/review.js",
   "js/lib/rich.js",
   "js/lib/rng.js",
-  "js/lib/topics.js"
+  "js/lib/state.js",
+  "js/lib/topics.js",
+  "js/store.js"
 ];
 const CACHE = `prijimacky-${VERSION}`;
 

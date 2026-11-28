@@ -1,0 +1,131 @@
+// App state: shape, migration and pure updates. Every function returns a new state.
+import { afterAnswer } from "./review.js";
+import { topicStatus } from "./mastery.js";
+
+export const STATE_VERSION = 1;
+
+const MINUTES = [10, 20, 40];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const isPoints = (v) => Number.isInteger(v) && v >= 0 && v <= 50;
+
+export function emptyState() {
+  return {
+    version: STATE_VERSION,
+    answers: [],
+    review: [],
+    today: null,
+    settings: { minutes: 20, targetSchool: "", targetPoints: null },
+    mocks: [],
+    timer: null,
+    reports: [],
+  };
+}
+
+function validReviewItem(it) {
+  return (
+    isObj(it) && isStr(it.ref) && isStr(it.topicId) &&
+    typeof it.due === "string" && DAY_RE.test(it.due) &&
+    (it.streak === 0 || it.streak === 1 || it.streak === 2)
+  );
+}
+
+function cleanSettings(base, patch) {
+  const out = { ...base };
+  if (!isObj(patch)) return out;
+  if (MINUTES.includes(patch.minutes)) out.minutes = patch.minutes;
+  if (typeof patch.targetSchool === "string") out.targetSchool = patch.targetSchool.trim().slice(0, 60);
+  if (patch.targetPoints === null) out.targetPoints = null;
+  else if (Number.isInteger(patch.targetPoints) && patch.targetPoints >= 0 && patch.targetPoints <= 100) {
+    out.targetPoints = patch.targetPoints;
+  }
+  return out;
+}
+
+export function migrate(raw) {
+  if (!isObj(raw) || raw.version !== STATE_VERSION) return null;
+  if (!Array.isArray(raw.answers) || !Array.isArray(raw.review)) return null;
+  const base = emptyState();
+  return {
+    version: STATE_VERSION,
+    answers: raw.answers.slice(),
+    review: raw.review.filter(validReviewItem).map((it) => ({ ...it })),
+    today: isObj(raw.today) ? raw.today : null,
+    settings: cleanSettings(base.settings, raw.settings),
+    mocks: Array.isArray(raw.mocks) ? raw.mocks.slice() : [],
+    timer: isObj(raw.timer) ? raw.timer : null,
+    reports: Array.isArray(raw.reports) ? raw.reports.slice() : [],
+  };
+}
+
+export function recordAnswer(state, { ref, topicId, correct }, today) {
+  return {
+    ...state,
+    answers: [...state.answers, { ref, topicId, correct, day: today }],
+    review: afterAnswer(state.review, { ref, topicId, correct }, today),
+  };
+}
+
+export function answersByTopic(state) {
+  const map = new Map();
+  for (const a of state.answers) {
+    if (!map.has(a.topicId)) map.set(a.topicId, []);
+    map.get(a.topicId).push(a.correct);
+  }
+  return map;
+}
+
+export function statusesFrom(state, topics) {
+  const by = answersByTopic(state);
+  return new Map(topics.map((t) => [t.id, topicStatus(by.get(t.id) ?? [])]));
+}
+
+export function recentRefs(state, topicId, n) {
+  const out = [];
+  for (let i = state.answers.length - 1; i >= 0 && out.length < n; i--) {
+    if (state.answers[i].topicId === topicId) out.push(state.answers[i].ref);
+  }
+  return out;
+}
+
+export function ensureTodayPlan(state, today, makePlan) {
+  if (state.today && state.today.date === today) return state;
+  const { blocks } = makePlan();
+  return { ...state, today: { date: today, blocks, done: [] } };
+}
+
+export function markBlockDone(state, today, index) {
+  if (!state.today || state.today.date !== today) return state;
+  if (state.today.done.includes(index)) return state;
+  return { ...state, today: { ...state.today, done: [...state.today.done, index] } };
+}
+
+export function setSettings(state, patch) {
+  return { ...state, settings: cleanSettings(state.settings, patch) };
+}
+
+export function addMock(state, { testId, subject, points, day }) {
+  if (!isPoints(points)) throw new RangeError("Body musí být celé číslo 0 až 50.");
+  return { ...state, mocks: [...state.mocks, { testId, subject, points, day }] };
+}
+
+export function removeMock(state, index) {
+  return { ...state, mocks: state.mocks.filter((_, i) => i !== index) };
+}
+
+export function startTimer(state, testId, now) {
+  return { ...state, timer: { testId, startedAt: now.toISOString() } };
+}
+
+export function stopTimer(state) {
+  return { ...state, timer: null };
+}
+
+export function addReport(state, report) {
+  return { ...state, reports: [...state.reports, report] };
+}
+
+export function clearReports(state) {
+  return { ...state, reports: [] };
+}
