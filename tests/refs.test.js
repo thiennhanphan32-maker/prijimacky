@@ -6,7 +6,10 @@ import { GENERATORS } from "../js/generators/index.js";
 import { assertValidQuestion, forSeeds } from "./helpers/questions.js";
 import { fakeGenerators, fakeBank } from "./helpers/fakes.js";
 
-test("GENERATORS starts empty", () => assert.deepEqual(GENERATORS, {}));
+test("GENERATORS is a plain object", () => {
+  assert.equal(typeof GENERATORS, "object");
+  assert.ok(GENERATORS !== null && !Array.isArray(GENERATORS));
+});
 
 test("makeRef and parseRef", () => {
   assert.equal(makeRef("g", "ma-zlomky", 123), "g:ma-zlomky/123");
@@ -39,4 +42,9 @@ test("resolveQuestion rebuilds generator and bank refs", () => {
   assert.equal(resolveQuestion("g:unknown/1", ctx), null);
   assert.equal(resolveQuestion("b:cj-fake/ab-999", ctx), null);
   assert.equal(resolveQuestion("junk", ctx), null);
+  for (const bad of ["abc", "1-2", "007", "0", "2147483647"]) {
+    assert.equal(resolveQuestion("g:ma-fake/" + bad, ctx), null, bad);
+  }
+  assert.equal(resolveQuestion("g:ma-fake/2147483646", ctx).ref, "g:ma-fake/2147483646");
+  assert.equal(resolveQuestion("g:ma-fake/5", ctx).ref, "g:ma-fake/5");
 });

@@ -64,3 +64,11 @@ test("pickRefs with a bank honours avoid, then fills up", () => {
 test("pickRefs with neither returns []", () => {
   assert.deepEqual(pickRefs({ topicId: "x", count: 3, rng: createRng(1), generators: {} }), []);
 });
+
+test("bank questions cannot override computed ref and topicId", () => {
+  const bank = fakeBank();
+  Object.assign(bank.questions[0], { topicId: "xx", ref: "b:xx/1" });
+  const q = bankQuestion(bank, "ab-001");
+  assert.equal(q.topicId, "cj-fake");
+  assert.equal(q.ref, "b:cj-fake/ab-001");
+});

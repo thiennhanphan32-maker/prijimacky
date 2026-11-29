@@ -10,9 +10,9 @@ export const approvedIds = (bank) => bank.questions.filter((q) => q.status === "
 export function bankQuestion(bank, id) {
   const src = bank.questions.find((q) => q.id === id && q.status === "approved");
   if (!src) return null;
-  const q = { ref: makeRef("b", bank.topicId, src.id), topicId: bank.topicId };
+  const q = {};
   for (const [k, v] of Object.entries(src)) if (!META.includes(k) && v !== undefined) q[k] = v;
-  return q;
+  return { ...q, ref: makeRef("b", bank.topicId, src.id), topicId: bank.topicId };
 }
 
 export function validateBank(bank) {

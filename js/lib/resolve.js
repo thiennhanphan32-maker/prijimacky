@@ -11,7 +11,10 @@ export function buildQuestion(generators, topicId, seed) {
 export function resolveQuestion(ref, { generators, banks }) {
   const p = parseRef(ref);
   if (!p) return null;
-  if (p.source === "g") return buildQuestion(generators, p.topicId, Number(p.key));
+  if (p.source === "g") {
+    if (!/^[1-9]\d*$/.test(p.key) || Number(p.key) > 2147483646) return null;
+    return buildQuestion(generators, p.topicId, Number(p.key));
+  }
   const bank = banks && banks.get(p.topicId);
   return bank ? bankQuestion(bank, p.key) : null;
 }
