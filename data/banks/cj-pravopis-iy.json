@@ -1,0 +1,578 @@
+{
+  "topicId": "cj-pravopis-iy",
+  "questions": [
+    {
+      "id": "iy-001",
+      "status": "approved",
+      "rule": "Býk je vyjmenované slovo po b.",
+      "kind": "letter",
+      "prompt": [
+        "Na pastvě se pásl mohutný b",
+        {
+          "gap": 0
+        },
+        "k."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Býk je vyjmenované slovo po b."
+        ]
+      ]
+    },
+    {
+      "id": "iy-002",
+      "status": "approved",
+      "rule": "Vyl je tvar slovesa výt, vyjmenovaného slova po v.",
+      "kind": "letter",
+      "prompt": [
+        "Pes celou noc v",
+        {
+          "gap": 0
+        },
+        "l na měsíc."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Vyl je tvar slovesa výt, vyjmenovaného slova po v."
+        ]
+      ]
+    },
+    {
+      "id": "iy-003",
+      "status": "approved",
+      "rule": "Bylinka je příbuzná se slovem bylina, vyjmenovaným slovem po b.",
+      "kind": "letter",
+      "prompt": [
+        "Babička sbírá léčivé b",
+        {
+          "gap": 0
+        },
+        "linky."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Bylinka je příbuzná se slovem bylina, vyjmenovaným slovem po b."
+        ]
+      ]
+    },
+    {
+      "id": "iy-004",
+      "status": "approved",
+      "rule": "Sýr je vyjmenované slovo po s.",
+      "kind": "letter",
+      "prompt": [
+        "Na pizzu dej hodně s",
+        {
+          "gap": 0
+        },
+        "ra."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Sýr je vyjmenované slovo po s."
+        ]
+      ]
+    },
+    {
+      "id": "iy-005",
+      "status": "approved",
+      "rule": "Lízat není vyjmenované slovo, proto po l píšeme í.",
+      "kind": "letter",
+      "prompt": [
+        "Kotě si l",
+        {
+          "gap": 0
+        },
+        "zalo tlapku."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "í"
+        }
+      ],
+      "solution": [
+        [
+          "Lízat není vyjmenované slovo, proto po l píšeme í."
+        ]
+      ]
+    },
+    {
+      "id": "iy-006",
+      "status": "approved",
+      "rule": "Zívat není vyjmenované slovo, proto po z píšeme í.",
+      "kind": "letter",
+      "prompt": [
+        "Po obědě začal z",
+        {
+          "gap": 0
+        },
+        "vat."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "í"
+        }
+      ],
+      "solution": [
+        [
+          "Zívat není vyjmenované slovo, proto po z píšeme í."
+        ]
+      ]
+    },
+    {
+      "id": "iy-007",
+      "status": "approved",
+      "rule": "Míč není vyjmenované slovo, proto po m píšeme í.",
+      "kind": "letter",
+      "prompt": [
+        "Kluci si na hřišti hráli s m",
+        {
+          "gap": 0
+        },
+        "čem."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "í"
+        }
+      ],
+      "solution": [
+        [
+          "Míč není vyjmenované slovo, proto po m píšeme í."
+        ]
+      ]
+    },
+    {
+      "id": "iy-008",
+      "status": "approved",
+      "rule": "Liška není vyjmenované slovo, proto po l píšeme i.",
+      "kind": "letter",
+      "prompt": [
+        "V lese jsme zahlédli l",
+        {
+          "gap": 0
+        },
+        "šku."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "i"
+        }
+      ],
+      "solution": [
+        [
+          "Liška není vyjmenované slovo, proto po l píšeme i."
+        ]
+      ]
+    },
+    {
+      "id": "iy-009",
+      "status": "approved",
+      "rule": "Bil je tvar slovesa bít (tlouct, udeřit). Bít na rozdíl od být není vyjmenované slovo.",
+      "kind": "letter",
+      "prompt": [
+        "Vítr celou noc b",
+        {
+          "gap": 0
+        },
+        "l do oken."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "i"
+        }
+      ],
+      "solution": [
+        [
+          "Bil je tvar slovesa bít (tlouct, udeřit). Bít na rozdíl od být není vyjmenované slovo."
+        ]
+      ]
+    },
+    {
+      "id": "iy-010",
+      "status": "approved",
+      "rule": "Bylo je tvar slovesa být, vyjmenovaného slova po b.",
+      "kind": "letter",
+      "prompt": [
+        "Venku b",
+        {
+          "gap": 0
+        },
+        "lo celý den krásně."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Bylo je tvar slovesa být, vyjmenovaného slova po b."
+        ]
+      ]
+    },
+    {
+      "id": "iy-011",
+      "status": "approved",
+      "rule": "Pitná souvisí se slovesem pít, které není vyjmenované slovo.",
+      "kind": "letter",
+      "prompt": [
+        "Ve sklenici byla p",
+        {
+          "gap": 0
+        },
+        "tná voda."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "i"
+        }
+      ],
+      "solution": [
+        [
+          "Pitná souvisí se slovesem pít, které není vyjmenované slovo."
+        ]
+      ]
+    },
+    {
+      "id": "iy-012",
+      "status": "approved",
+      "rule": "Mlýn je vyjmenované slovo po l a výr je vyjmenované slovo po v.",
+      "kind": "letter",
+      "prompt": [
+        "Na kopci stál starý ml",
+        {
+          "gap": 0
+        },
+        "n a v lese houkal v",
+        {
+          "gap": 1
+        },
+        "r."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        },
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Mlýn je vyjmenované slovo po l a výr je vyjmenované slovo po v."
+        ]
+      ]
+    },
+    {
+      "id": "iy-013",
+      "status": "approved",
+      "rule": "Slyšet je vyjmenované slovo po l.",
+      "kind": "letter",
+      "prompt": [
+        "Ze zahrady bylo sl",
+        {
+          "gap": 0
+        },
+        "šet zpěv ptáků."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Slyšet je vyjmenované slovo po l."
+        ]
+      ]
+    },
+    {
+      "id": "iy-014",
+      "status": "approved",
+      "rule": "Myš je vyjmenované slovo po m.",
+      "kind": "letter",
+      "prompt": [
+        "Přes kuchyň přeběhla m",
+        {
+          "gap": 0
+        },
+        "š."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Myš je vyjmenované slovo po m."
+        ]
+      ]
+    },
+    {
+      "id": "iy-015",
+      "status": "approved",
+      "rule": "Myli je tvar slovesa mýt, vyjmenovaného slova po m. Mířit vyjmenované slovo není.",
+      "kind": "letter",
+      "prompt": [
+        "Po tréninku jsme se m",
+        {
+          "gap": 0
+        },
+        "li ve sprše a trenér nám radil, jak lépe m",
+        {
+          "gap": 1
+        },
+        "řit na koš."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        },
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "í"
+        }
+      ],
+      "solution": [
+        [
+          "Myli je tvar slovesa mýt, vyjmenovaného slova po m. Mířit vyjmenované slovo není."
+        ]
+      ]
+    },
+    {
+      "id": "iy-016",
+      "status": "approved",
+      "rule": "Kopyto je vyjmenované slovo po p.",
+      "kind": "letter",
+      "prompt": [
+        "Kůň má na nohou silná kop",
+        {
+          "gap": 0
+        },
+        "ta."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Kopyto je vyjmenované slovo po p."
+        ]
+      ]
+    },
+    {
+      "id": "iy-017",
+      "status": "approved",
+      "rule": "Pyl je vyjmenované slovo po p.",
+      "kind": "letter",
+      "prompt": [
+        "Na jaře je ve vzduchu hodně p",
+        {
+          "gap": 0
+        },
+        "lu z květů."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        }
+      ],
+      "solution": [
+        [
+          "Pyl je vyjmenované slovo po p."
+        ]
+      ]
+    },
+    {
+      "id": "iy-018",
+      "status": "approved",
+      "rule": "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-.",
+      "kind": "letter",
+      "prompt": [
+        "Musíme ráno brz",
+        {
+          "gap": 0
+        },
+        " vstávat, protože jedeme na v",
+        {
+          "gap": 1
+        },
+        "let."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
+        },
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-."
+        ]
+      ]
+    },
+    {
+      "id": "iy-019",
+      "status": "approved",
+      "rule": "Nazývat se je vyjmenované slovo po z.",
+      "kind": "letter",
+      "prompt": [
+        "Jak se tahle květina naz",
+        {
+          "gap": 0
+        },
+        "vá?"
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Nazývat se je vyjmenované slovo po z."
+        ]
+      ]
+    },
+    {
+      "id": "iy-020",
+      "status": "approved",
+      "rule": "Sýkora je vyjmenované slovo po s.",
+      "kind": "letter",
+      "prompt": [
+        "Na krmítku sedí s",
+        {
+          "gap": 0
+        },
+        "kora."
+      ],
+      "gaps": [
+        {
+          "options": [
+            "í",
+            "ý"
+          ],
+          "correct": "ý"
+        }
+      ],
+      "solution": [
+        [
+          "Sýkora je vyjmenované slovo po s."
+        ]
+      ]
+    }
+  ]
+}

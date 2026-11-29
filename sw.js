@@ -1,9 +1,11 @@
 // Made by tools/build-sw.mjs. Do not edit: change the template there and run node tools/build-sw.mjs
 // Keeps the app's own files on the device so it opens without internet. Progress lives in localStorage, not in the cache.
 
-const VERSION = "aabe24044d9f";
+const VERSION = "dabf94d91af0";
 const FILES = [
   "./",
+  "data/banks/cj-pravopis-iy.json",
+  "data/banks/index.json",
   "data/tests.json",
   "data/topics.json",
   "js/config.js",
