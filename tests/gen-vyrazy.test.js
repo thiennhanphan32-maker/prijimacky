@@ -174,3 +174,48 @@ test("vyrazy: correct answer position varies", () => {
   });
   assert.deepEqual([...seen].sort(), [0, 1, 2, 3]);
 });
+
+test("vyrazy: binomial writes x without parentheses for p = 1 and (2x) for p >= 2", () => {
+  const seen = new Set();
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "binomial") return;
+    seen.add(m.p === 1 ? "one" : "more");
+    const step = richToText(q.solution[1]);
+    if (m.p === 1) {
+      assert.doesNotMatch(step, /\(x\)/, `seed ${seed}: ${step}`);
+      assert.ok(step.startsWith("x² + 2 · x · "), `seed ${seed}: ${step}`);
+    } else {
+      assert.ok(step.startsWith(`(${m.p}x)² + 2 · ${m.p}x · `), `seed ${seed}: ${step}`);
+    }
+  });
+  assert.deepEqual([...seen].sort(), ["more", "one"]);
+});
+
+test("vyrazy: value solution steps all end with a period", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (q.meta.template !== "value") return;
+    for (const step of q.solution) assert.match(richToText(step), /\.$/, `seed ${seed}`);
+  });
+});
+
+test("vyrazy: value substitution drops factor 1 and keeps parentheses for negative numbers only", () => {
+  let ones = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "value") return;
+    const step = richToText(q.solution[0]);
+    const pw = m.v < 0 ? `(−${-m.v})²` : `${m.v}²`;
+    const lead = m.a === 1 ? pw : m.a === -1 ? `−${pw}` : `${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · ${pw}`;
+    assert.ok(step.includes(`vyjde ${lead}`), `seed ${seed}: ${step}`);
+    if (Math.abs(m.a) === 1) ones++;
+  });
+  assert.ok(ones > 0);
+});
+
+test("vyrazy: multiply expansion step has no factor 1 and no parenthesised negatives", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (q.meta.template !== "multiply") return;
+    assert.doesNotMatch(richToText(q.solution[0]), /\(|1 ·|· 1\b/, `seed ${seed}`);
+  });
+});

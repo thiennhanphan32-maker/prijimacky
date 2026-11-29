@@ -14,10 +14,27 @@ export function shownTexts(q) {
   return out;
 }
 
+// Substitution steps: no "2 · −3", no doubled or needless parentheses, no factor 1 in a product.
+export const BAD_STEP = /[·:+−] −/;
+export const BAD_SUBSTITUTION = /\(\(|\(−\d+\) ·|(^|[^\d,])1 ·/;
+
+function negativeFrac(rich) {
+  return rich.some((seg) => {
+    if (seg === null || typeof seg !== "object" || !("frac" in seg)) return false;
+    return seg.frac.some((part) => (typeof part === "number" ? part < 0 : negativeFrac(part)));
+  });
+}
+
 export function assertNotUgly(q, seed) {
   for (const text of shownTexts(q)) {
     assert.doesNotMatch(text, UGLY, `seed ${seed}: ${text}`);
     assert.doesNotMatch(text, ONE_BRACKET, `seed ${seed}: ${text}`);
+  }
+  for (const step of q.solution) {
+    const text = richToText(step);
+    assert.ok(!negativeFrac(step), `seed ${seed}: negative frac segment in ${text}`);
+    assert.doesNotMatch(text, BAD_STEP, `seed ${seed}: ${text}`);
+    assert.doesNotMatch(text, BAD_SUBSTITUTION, `seed ${seed}: ${text}`);
   }
 }
 
@@ -31,7 +48,10 @@ export function lastNumber(step) {
         last = frac(Math.round(Number(digits) * 1000) * (m[1] ? -1 : 1), 1000);
       }
     } else if ("frac" in seg && typeof seg.frac[0] === "number") {
-      last = frac(seg.frac[0], seg.frac[1]);
+      // a negative fraction is written as "−" in front of a positive frac segment
+      const minus = step[step.indexOf(seg) - 1];
+      const negative = typeof minus === "string" && minus.endsWith("−");
+      last = frac((negative ? -1 : 1) * seg.frac[0], seg.frac[1]);
     }
   }
   return last;

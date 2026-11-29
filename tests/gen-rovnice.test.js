@@ -5,6 +5,7 @@ import * as rovnice from "../js/generators/rovnice.js";
 import { assertValidQuestion, forSeeds } from "./helpers/questions.js";
 import { assertNotUgly, lastNumber } from "./helpers/ugly.js";
 import { richToText } from "../js/lib/rich.js";
+import { formatPoly } from "../js/lib/format.js";
 import { frac, add, mul, equals } from "../js/lib/fraction.js";
 
 const TOPIC = "ma-rovnice";
@@ -170,4 +171,72 @@ test("rovnice: template weights are ordered 3 : 2 : 1", () => {
   const n = {};
   forSeeds(GENERATORS, TOPIC, 400, (q) => (n[q.meta.template] = (n[q.meta.template] || 0) + 1));
   assert.ok(n.basic > n.brackets && n.brackets > n.fraction, JSON.stringify(n));
+});
+
+test("rovnice: basic prompt is rebuilt from meta with formatPoly", () => {
+  let n = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "basic") return;
+    n++;
+    assert.equal(richToText(q.prompt), `Vyřeš rovnici:\n${formatPoly([[m.a, 1], [m.b, 0]])} = ${formatPoly([[m.c, 1], [m.d, 0]])}`, `seed ${seed}`);
+  });
+  assert.ok(n > 50);
+});
+
+test("rovnice: the move step never writes a zero, and a = 1 is substituted without a factor", () => {
+  let zeros = 0;
+  let ones = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    const first = richToText(q.solution[0]);
+    if (m.template === "basic" || (m.template === "count" && m.variant === "one")) {
+      assert.doesNotMatch(first, /= 0 −|[+−] 0\b|\(0\)/, `seed ${seed}: ${first}`);
+      if (m.b === 0 || m.d === 0) zeros++;
+    }
+    if (m.template === "basic" && m.a === 1) {
+      ones++;
+      const zk = richToText(q.solution[q.solution.length - 1]);
+      assert.match(zk, new RegExp(`^Zkouška: L = ${m.x0 < 0 ? "−" : ""}${Math.abs(m.x0)}`), `seed ${seed}: ${zk}`);
+    }
+  });
+  assert.ok(zeros > 0 && ones > 0, `zeros ${zeros}, ones ${ones}`);
+});
+
+test("rovnice: brackets Zkouška shows the bracket value before multiplying", () => {
+  let minusOne = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "brackets") return;
+    const zk = richToText(q.solution[q.solution.length - 1]);
+    const inner = `${m.x0 < 0 ? "−" : ""}${Math.abs(m.x0)} ${m.b < 0 ? "−" : "+"} ${Math.abs(m.b)}`;
+    const value = m.x0 + m.b;
+    const left = m.a === -1 ? `−(${inner}) = ${-value}` : `${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · (${inner}) = ${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · ${value < 0 ? `(−${-value})` : value}`;
+    assert.ok(zk.startsWith(`Zkouška: L = ${left}`) || (m.a === -1 && zk.startsWith(`Zkouška: L = −(${inner}) =`)), `seed ${seed}: ${zk}`);
+    if (m.a === -1 || m.c === -1) minusOne++;
+  });
+  assert.ok(minusOne > 0);
+});
+
+test("rovnice: negative half results use a minus in front of a positive frac", () => {
+  let negatives = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (q.meta.template !== "half" || q.answer.value.n >= 0) return;
+    negatives++;
+    const last = q.solution[q.solution.length - 1];
+    const text = richToText(last);
+    assert.match(text, /2 · \(−\d+\/2\) [+−] \d+ = /, `seed ${seed}: ${text}`);
+    assert.match(text, /Výsledek: x = −\d+\/2$/, `seed ${seed}: ${text}`);
+    assert.deepEqual(last.slice(-2), ["−", { frac: [-q.answer.value.n, 2] }], `seed ${seed}`);
+  });
+  assert.ok(negatives > 5);
+});
+
+test("rovnice: the fraction template multiplies without repeating the factor", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (q.meta.template !== "fraction") return;
+    const m = q.meta;
+    const text = richToText(q.solution[0]);
+    assert.equal(text, `Vynásob obě strany číslem ${m.a}: x ${m.b < 0 ? "−" : "+"} ${Math.abs(m.b)} = ${m.a * m.c < 0 ? "−" : ""}${Math.abs(m.a * m.c)}.`, `seed ${seed}`);
+  });
 });

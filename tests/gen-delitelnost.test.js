@@ -230,3 +230,85 @@ test("delitelnost: factorization shuffles the correct position", () => {
   });
   assert.deepEqual([...seen].sort(), [0, 1, 2, 3]);
 });
+
+test("delitelnost: lcm, gcd and word problems never use numbers where one divides the other", () => {
+  let n = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (!["lcm", "gcd", "lcm-word", "gcd-word"].includes(m.template)) return;
+    n++;
+    assert.notEqual(m.a % m.b, 0, `seed ${seed} ${m.template} ${m.a} ${m.b}`);
+    assert.notEqual(m.b % m.a, 0, `seed ${seed} ${m.template} ${m.a} ${m.b}`);
+  });
+  assert.ok(n > 100);
+});
+
+test("delitelnost: every factorization choice has at least 2 factors (a merged composite counts as one)", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (q.meta.template !== "factorization") return;
+    q.choices.forEach((c, i) => {
+      const count = parseFactors(richToText(c)).reduce((s, [, e]) => s + e, 0);
+      assert.ok(count >= 2, `seed ${seed} N=${q.meta.N} choice ${i}: ${richToText(c)}`);
+    });
+    assert.equal(new Set(q.choices.map((c) => richToText(c))).size, 4, `seed ${seed}`);
+  });
+});
+
+test("delitelnost: prime share is 12 to 28 percent of statement questions", () => {
+  let primes = 0;
+  let total = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q) => {
+    if (q.meta.template !== "statements") return;
+    total++;
+    if (isPrime(q.meta.N)) primes++;
+  });
+  assert.ok(primes / total >= 0.12 && primes / total <= 0.28, `${primes}/${total}`);
+});
+
+test("delitelnost: statement reasons are true, recomputed from the numbers in the text", () => {
+  const kinds = new Set();
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "statements") return;
+    q.solution.forEach((step, i) => {
+      const text = richToText(step);
+      const why = `seed ${seed}: ${text}`;
+      const reason = text.slice(text.indexOf(":", text.indexOf("—")) + 2);
+      const div = /(\d+) : (\d+) = (\d+)(?:, zbytek (\d+))?\.$/.exec(reason);
+      if (div) {
+        kinds.add("division");
+        const [a, k, qt, r] = [div[1], div[2], div[3], div[4] ?? "0"].map(Number);
+        assert.equal(Math.floor(a / k), qt, why);
+        assert.equal(a % k, r, why);
+        assert.equal(a, m.N, why);
+        assert.equal(r === 0, q.truth[i], why);
+      }
+      const prime = /^není dělitelné žádným z prvočísel ([\d, ]+) a už (\d+) · (\d+) = (\d+) je víc než (\d+)\.$/.exec(reason);
+      if (prime) {
+        kinds.add("prime-true");
+        const listed = prime[1].split(", ").map(Number);
+        const expected = [];
+        for (let p = 2; p * p <= m.N; p++) if (isPrime(p)) expected.push(p);
+        assert.deepEqual(listed, expected, why);
+        const next = Number(prime[2]);
+        assert.ok(isPrime(next) && next * next > m.N && next > expected[expected.length - 1], why);
+        assert.equal(Number(prime[4]), next * next, why);
+        assert.equal(Number(prime[3]), next, why);
+        assert.equal(Number(prime[5]), m.N, why);
+        assert.ok(q.truth[i], why);
+      }
+      const falsePrime = /^(\d+) = (\d+) · (\d+)\.$/.exec(reason);
+      if (falsePrime) {
+        kinds.add("prime-false");
+        const [n, a, b] = falsePrime.slice(1).map(Number);
+        assert.equal(n, m.N, why);
+        assert.equal(a * b, n, why);
+        let smallest = 2;
+        while (n % smallest !== 0) smallest++;
+        assert.equal(a, smallest, why);
+        assert.ok(!q.truth[i], why);
+      }
+    });
+  });
+  assert.deepEqual([...kinds].sort(), ["division", "prime-false", "prime-true"]);
+});

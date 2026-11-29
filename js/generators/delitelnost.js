@@ -25,6 +25,11 @@ function isPrime(n) {
   for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
   return true;
 }
+function nextPrime(p) {
+  let n = p + 1;
+  while (!isPrime(n)) n++;
+  return n;
+}
 const PRIMES_12_400 = Array.from({ length: 389 }, (_, i) => i + 12).filter(isPrime);
 
 // [[2, 2], [3, 1], [7, 1]] for 84, ascending by prime.
@@ -78,9 +83,14 @@ function truthOf(N, item) {
 // A short true reason why the statement holds or fails.
 function reason(N, item, truth) {
   if (item.type === "prime") {
-    if (truth) return `nemá žádného dělitele kromě 1 a ${num(N)}`;
-    const d = factorize(N)[0][0];
-    return `${num(N)} = ${d} · ${num(N / d)}`;
+    if (!truth) {
+      const d = factorize(N)[0][0];
+      return `${num(N)} = ${d} · ${num(N / d)}`;
+    }
+    const tested = [];
+    let p = 2;
+    for (; p * p <= N; p = nextPrime(p)) tested.push(p);
+    return `není dělitelné žádným z prvočísel ${tested.join(", ")} a už ${p} · ${p} = ${p * p} je víc než ${num(N)}`;
   }
   const k = item.k;
   if (item.type === "div" && (k === 3 || k === 9)) {
@@ -107,6 +117,7 @@ function genStatements(rng) {
   ];
   const { N, items, truth } = retry("delitelnost statements", () => {
     const N = wantPrime ? pick(rng, PRIMES_12_400) : randInt(rng, 12, 400);
+    if (!wantPrime && isPrime(N)) return null;
     const items = shuffle(rng, pool).slice(0, 3);
     const truth = items.map((it) => truthOf(N, it));
     return truth.includes(true) && truth.includes(false) ? { N, items, truth } : null;
@@ -158,30 +169,31 @@ function primeSteps(mode, a, b, value) {
   return [intro, calc];
 }
 
-function pairIn(rng, lo, hi, accept) {
+// Two different numbers from draw() where neither divides the other and accept(a, b) holds.
+function pairOf(draw, accept) {
   return retry("delitelnost pair", () => {
-    const a = randInt(rng, lo, hi);
-    const b = randInt(rng, lo, hi);
-    return a !== b && accept(a, b) ? [a, b] : null;
+    const a = draw();
+    const b = draw();
+    return a !== b && a % b !== 0 && b % a !== 0 && accept(a, b) ? [a, b] : null;
   });
 }
 
 function genLcm(rng) {
-  const [a, b] = pairIn(rng, 4, 40, (x, y) => lcm(x, y) <= 300);
+  const [a, b] = pairOf(() => randInt(rng, 4, 40), (x, y) => lcm(x, y) <= 300);
   const l = lcm(a, b);
   const solution = [...primeSteps("lcm", a, b, l), [`Výsledek: ${num(l)}`]];
   return body([`Urči nejmenší společný násobek čísel ${a} a ${b}.`], l, undefined, solution, { template: "lcm", a, b });
 }
 
 function genGcd(rng) {
-  const [a, b] = pairIn(rng, 12, 120, (x, y) => gcd(x, y) >= 2);
+  const [a, b] = pairOf(() => randInt(rng, 12, 120), (x, y) => gcd(x, y) >= 2);
   const g = gcd(a, b);
   const solution = [...primeSteps("gcd", a, b, g), [`Výsledek: ${num(g)}`]];
   return body([`Urči největšího společného dělitele čísel ${a} a ${b}.`], g, undefined, solution, { template: "gcd", a, b });
 }
 
 function genLcmWord(rng) {
-  const [a, b] = pairIn(rng, 0, BUS_STEPS.length - 1, () => true).map((i) => BUS_STEPS[i]);
+  const [a, b] = pairOf(() => pick(rng, BUS_STEPS), () => true);
   const l = lcm(a, b);
   const prompt = [
     `Autobus linky A odjíždí ze zastávky každých ${a}${NBSP}minut, autobus linky B každých ${b}${NBSP}minut. ` +
@@ -196,7 +208,7 @@ function genLcmWord(rng) {
 }
 
 function genGcdWord(rng) {
-  const [a, b] = pairIn(rng, 12, 96, (x, y) => gcd(x, y) >= 2);
+  const [a, b] = pairOf(() => randInt(rng, 12, 96), (x, y) => gcd(x, y) >= 2);
   const g = gcd(a, b);
   const prompt = [
     `Máme ${a} jablek a ${b} hrušek. Chceme z nich udělat co nejvíc stejných balíčků tak, aby nic nezbylo. Kolik balíčků bude?`,
@@ -247,10 +259,24 @@ function droppedPower(rng, entries) {
   return entries.filter((_, i) => i !== k);
 }
 
+const factorCount = (entries) => entries.reduce((n, [, e]) => n + e, 0);
+
+// Another prime in place of one factor, used when dropping a power would leave a lone number.
+function replacedPrime(rng, entries) {
+  const k = randInt(rng, 0, entries.length - 1);
+  const other = pick(rng, SMALL_PRIMES.filter((p) => !entries.some(([q]) => q === p)));
+  return [...entries.filter((_, i) => i !== k), [other, entries[k][1]]].sort((x, y) => x[0] - y[0]);
+}
+
+function droppedOrReplaced(rng, entries) {
+  const dropped = droppedPower(rng, entries);
+  return factorCount(dropped) >= 2 ? dropped : replacedPrime(rng, entries);
+}
+
 function genFactorization(rng) {
   return retry("delitelnost factorization choices", () => {
     const { N, entries } = randomFactors(rng);
-    const options = [entries, mergedPair(rng, entries), changedExponent(rng, entries), droppedPower(rng, entries)];
+    const options = [entries, mergedPair(rng, entries), changedExponent(rng, entries), droppedOrReplaced(rng, entries)];
     if (new Set(options.map(entriesKey)).size !== 4) return null;
     const steps = [];
     let rest = N;
