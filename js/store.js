@@ -21,6 +21,8 @@ export function loadState(storage = localStorage) {
 
   try {
     storage.setItem(`prijimacky:corrupt:${Date.now()}`, text);
+    // copy is safe: replace the broken value so the next load does not copy it again
+    storage.setItem(STORAGE_KEY, JSON.stringify(emptyState()));
   } catch {
     // storage full: nothing more we can do, still start clean
   }

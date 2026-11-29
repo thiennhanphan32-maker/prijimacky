@@ -148,3 +148,61 @@ test("migrate (R5) drops corrupt review items, keeps valid ones", () => {
   const raw = { ...emptyState(), review: [bad[0], good, ...bad.slice(1)] };
   assert.deepEqual(migrate(raw).review, [good]);
 });
+
+test("migrate (I1) malformed today becomes null and later calls work", () => {
+  const ok = { date: "2026-12-01", blocks: [{ kind: "review", count: 1 }], done: [0] };
+  assert.deepEqual(migrate({ ...emptyState(), today: ok }).today, ok);
+  const bad = [
+    { date: "2026-12-01" },
+    { date: "2026-12-01", blocks: "x", done: [] },
+    { date: "2026-12-01", blocks: [null], done: [] },
+    { date: "2026-12-01", blocks: [], done: "x" },
+    { date: "2026-12-01", blocks: [], done: [0.5] },
+    { date: "2026-12-01", blocks: [], done: ["a"] },
+    { date: "1.12.2026", blocks: [], done: [] },
+    { date: 5, blocks: [], done: [] },
+    "x", [],
+  ];
+  for (const t of bad) {
+    const s = migrate({ ...emptyState(), today: t });
+    assert.equal(s.today, null);
+    assert.equal(markBlockDone(s, "2026-12-01", 0).today, null);
+    assert.equal(ensureTodayPlan(s, "2026-12-01", () => ({ blocks: [] })).today.date, "2026-12-01");
+  }
+});
+
+test("migrate (I2) drops damaged answers; helpers do not throw", () => {
+  const good = { ref: "g:ma-a/1", topicId: "ma-a", correct: true, day: "2026-12-01" };
+  const raw = {
+    ...emptyState(),
+    answers: [null, { ref: "x" }, "s", { ...good, correct: "yes" }, { ...good, day: "x" }, { ...good, ref: "" }, good],
+  };
+  const s = migrate(raw);
+  assert.deepEqual(s.answers, [good]);
+  assert.deepEqual([...answersByTopic(s)], [["ma-a", [true]]]);
+  assert.deepEqual(recentRefs(s, "ma-a", 3), ["g:ma-a/1"]);
+});
+
+test("migrate (R6a) timer", () => {
+  const t = { testId: "t1", startedAt: "2026-11-28T10:00:00.000Z" };
+  assert.deepEqual(migrate({ ...emptyState(), timer: t }).timer, t);
+  for (const bad of [{ testId: "t1" }, { testId: "", startedAt: t.startedAt }, { testId: "t1", startedAt: "nonsense" }, { testId: 1, startedAt: t.startedAt }, "x", []]) {
+    assert.equal(migrate({ ...emptyState(), timer: bad }).timer, null);
+  }
+});
+
+test("migrate (R6b) mocks", () => {
+  const good = { testId: "t1", subject: "ma", points: 33, day: "2026-12-01" };
+  const bad = [null, { ...good, subject: "xx" }, { ...good, points: 51 }, { ...good, points: 1.5 }, { ...good, points: "3" }, { ...good, day: "x" }, { ...good, testId: 4 }];
+  assert.deepEqual(migrate({ ...emptyState(), mocks: [...bad, good] }).mocks, [good]);
+});
+
+test("migrate (R6c) reports", () => {
+  const full = { ref: "g:ma-a/1", topicId: "ma-a", prompt: "p", given: "1", expected: "2", note: "n", day: "2026-12-01" };
+  const partial = { ref: "g:ma-a/2", topicId: "ma-a" };
+  const raw = { ...emptyState(), reports: [null, { ref: "", topicId: "a" }, { ref: "a" }, full, partial] };
+  assert.deepEqual(migrate(raw).reports, [
+    full,
+    { ref: "g:ma-a/2", topicId: "ma-a", prompt: "", given: "", expected: "", note: "", day: "" },
+  ]);
+});

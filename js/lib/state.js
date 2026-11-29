@@ -49,14 +49,41 @@ export function migrate(raw) {
   const base = emptyState();
   return {
     version: STATE_VERSION,
-    answers: raw.answers.slice(),
+    answers: raw.answers.filter(validAnswer).map((a) => ({ ...a })),
     review: raw.review.filter(validReviewItem).map((it) => ({ ...it })),
-    today: isObj(raw.today) ? raw.today : null,
+    today: cleanToday(raw.today),
     settings: cleanSettings(base.settings, raw.settings),
-    mocks: Array.isArray(raw.mocks) ? raw.mocks.slice() : [],
-    timer: isObj(raw.timer) ? raw.timer : null,
-    reports: Array.isArray(raw.reports) ? raw.reports.slice() : [],
+    mocks: list(raw.mocks).filter(validMock).map((m) => ({ ...m })),
+    timer: cleanTimer(raw.timer),
+    reports: list(raw.reports).filter((r) => isObj(r) && isStr(r.ref) && isStr(r.topicId)).map(cleanReport),
   };
+}
+
+const list = (v) => (Array.isArray(v) ? v : []);
+const isDay = (v) => typeof v === "string" && DAY_RE.test(v);
+
+function validAnswer(a) {
+  return isObj(a) && isStr(a.ref) && isStr(a.topicId) && typeof a.correct === "boolean" && isDay(a.day);
+}
+
+function validMock(m) {
+  return isObj(m) && typeof m.testId === "string" && (m.subject === "ma" || m.subject === "cj") && isPoints(m.points) && isDay(m.day);
+}
+
+function cleanReport(r) {
+  const s = (v) => (typeof v === "string" ? v : "");
+  return { ref: r.ref, topicId: r.topicId, prompt: s(r.prompt), given: s(r.given), expected: s(r.expected), note: s(r.note), day: s(r.day) };
+}
+
+function cleanToday(t) {
+  if (!isObj(t) || !isDay(t.date) || !Array.isArray(t.blocks) || !Array.isArray(t.done)) return null;
+  if (!t.blocks.every(isObj) || !t.done.every(Number.isInteger)) return null;
+  return { date: t.date, blocks: t.blocks.map((b) => ({ ...b })), done: t.done.slice() };
+}
+
+function cleanTimer(t) {
+  if (!isObj(t) || !isStr(t.testId) || typeof t.startedAt !== "string" || Number.isNaN(Date.parse(t.startedAt))) return null;
+  return { testId: t.testId, startedAt: t.startedAt };
 }
 
 export function recordAnswer(state, { ref, topicId, correct }, today) {

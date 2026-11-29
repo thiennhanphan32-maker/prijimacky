@@ -42,6 +42,15 @@ test("version 99 is recovered", () => {
   assert.ok(Object.keys(st.data).some((k) => k.startsWith("prijimacky:corrupt:") && st.data[k] === raw));
 });
 
+test("loading a broken value twice leaves exactly one corrupt copy (R6d)", () => {
+  const st = fakeStorage({ [STORAGE_KEY]: "{bad json" });
+  loadState(st);
+  assert.deepEqual(JSON.parse(st.data[STORAGE_KEY]), emptyState());
+  const r = loadState(st);
+  assert.equal(r.recovered, false);
+  assert.equal(Object.keys(st.data).filter((k) => k.startsWith("prijimacky:corrupt:")).length, 1);
+});
+
 test("saveState returns false when setItem throws", () => {
   const st = fakeStorage();
   st.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
