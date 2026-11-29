@@ -14,7 +14,7 @@ const hasFrac = (rich) => rich.some((s) => s !== null && typeof s === "object" &
 function partToText(part, fills) {
   if (isRich(part)) {
     const text = richToText(part, fills);
-    return hasFrac(part) ? `(${text})` : text;
+    return hasFrac(part) || /\s/.test(text) ? `(${text})` : text;
   }
   return numberText(part);
 }

@@ -55,3 +55,11 @@ test("validateRich rejects a zero denominator and non-finite numbers", () => {
   assert.deepEqual(validateRich([{ frac: [0, 2] }]), []);
   assert.deepEqual(validateRich([{ frac: [1, [{ pow: ["x", 2] }]] }]), []);
 });
+
+test("richToText: a Rich part with a space is wrapped in parentheses", () => {
+  assert.equal(richToText([{ frac: [["x \u2212 3"], 4] }]), "(x \u2212 3)/4");
+  assert.equal(richToText([{ frac: [["5 \u00B7 7"], ["4 \u00B7 2"]] }]), "(5 \u00B7 7)/(4 \u00B7 2)");
+  assert.equal(richToText([{ frac: [3, 4] }]), "3/4");
+  assert.equal(richToText([{ frac: [["3"], ["4"]] }]), "3/4");
+  assert.equal(richToText([{ frac: [[{ frac: [1, 2] }], 3] }]), "(1/2)/3");
+});
