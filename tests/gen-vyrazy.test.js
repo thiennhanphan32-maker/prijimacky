@@ -192,10 +192,12 @@ test("vyrazy: binomial writes x without parentheses for p = 1 and (2x) for p >= 
   assert.deepEqual([...seen].sort(), ["more", "one"]);
 });
 
-test("vyrazy: value solution steps all end with a period", () => {
+test("vyrazy: value steps end with a period, the Výsledek step does not", () => {
   forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
     if (q.meta.template !== "value") return;
-    for (const step of q.solution) assert.match(richToText(step), /\.$/, `seed ${seed}`);
+    const texts = q.solution.map((s) => richToText(s));
+    texts.slice(0, -1).forEach((t) => assert.match(t, /\.$/, `seed ${seed}: ${t}`));
+    assert.match(texts[texts.length - 1], /^Výsledek: −?\d+$/, `seed ${seed}`);
   });
 });
 
@@ -207,7 +209,7 @@ test("vyrazy: value substitution drops factor 1 and keeps parentheses for negati
     const step = richToText(q.solution[0]);
     const pw = m.v < 0 ? `(−${-m.v})²` : `${m.v}²`;
     const lead = m.a === 1 ? pw : m.a === -1 ? `−${pw}` : `${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · ${pw}`;
-    assert.ok(step.includes(`vyjde ${lead}`), `seed ${seed}: ${step}`);
+    assert.ok(step.includes(`číslo ${m.v < 0 ? "−" + -m.v : m.v}: ${lead}`), `seed ${seed}: ${step}`);
     if (Math.abs(m.a) === 1) ones++;
   });
   assert.ok(ones > 0);

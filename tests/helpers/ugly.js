@@ -15,7 +15,7 @@ export function shownTexts(q) {
 }
 
 // Substitution steps: no "2 · −3", no doubled or needless parentheses, no factor 1 in a product.
-export const BAD_STEP = /[·:+−] −/;
+export const BAD_STEP = /[·+−] −| : −/;
 export const BAD_SUBSTITUTION = /\(\(|\(−\d+\) ·|(^|[^\d,])1 ·/;
 
 function negativeFrac(rich) {

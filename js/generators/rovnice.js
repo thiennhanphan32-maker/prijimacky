@@ -60,14 +60,14 @@ function moveStep(a, b, c, d) {
   if (b === 0) right = num(d);
   else if (d === 0) right = num(-b);
   else right = `${num(d)} − ${inParens(b)}`;
-  return `Členy s x převeď doleva, čísla doprava. Vyjde ${poly([[a, 1], [-c, 1]])} = ${right}.`;
+  return `Členy s x převeď doleva, čísla doprava: ${poly([[a, 1], [-c, 1]])} = ${right}.`;
 }
 
 // Steps that solve ax + b = cx + d, starting from that form (no "Zkouška").
 function linearSteps(a, b, c, d, x0) {
   const k = a - c;
   const rhs = d - b;
-  const steps = [[moveStep(a, b, c, d)], [`Sečti. Vyjde ${poly([[k, 1]])} = ${num(rhs)}.`]];
+  const steps = [[moveStep(a, b, c, d)], [`Sečti: ${poly([[k, 1]])} = ${num(rhs)}.`]];
   if (k !== 1) steps.push([`Vyděl obě strany číslem ${num(k)}: x = ${num(rhs)} : ${inParens(k)} = ${num(x0)}.`]);
   return steps;
 }
@@ -105,7 +105,7 @@ function genBrackets(rng) {
   const prompt = [`${PREFIX}${times(a, inner(b))} = ${times(c, inner(d))}${e === 0 ? "" : signed(e)}`];
   const rightConst = c * d + e;
   const solution = [
-    [`Roznásob závorky. Vyjde ${poly([[a, 1], [a * b, 0]])} = ${poly([[c, 1], [rightConst, 0]])}.`],
+    [`Roznásob závorky: ${poly([[a, 1], [a * b, 0]])} = ${poly([[c, 1], [rightConst, 0]])}.`],
     ...linearSteps(a, a * b, c, rightConst, x0),
     [
       `Zkouška: L = ${substituteBracket(a, x0, b, 0)}, P = ${substituteBracket(c, x0, d, e)}.`,
@@ -186,7 +186,7 @@ function genCount(rng) {
       prompt: [`Kolik řešení má rovnice?\n${poly([[a, 1], [b, 0]])} = ${poly([[c, 1], [d, 0]])}`],
       solution: [
         [moveStep(a, b, c, d)],
-        [`Sečti. Vyjde ${poly([[k, 1]])} = ${num(d - b)}. Číslo ${num(k)} není nula, takže můžeme dělit.`],
+        [`Sečti: ${poly([[k, 1]])} = ${num(d - b)}.${k === 1 ? "" : ` Číslo ${num(k)} není nula, takže můžeme dělit.`}`],
       ],
       lx: a, lc: b, rx: c, rc: d, meta: { a, b, c, d },
     };

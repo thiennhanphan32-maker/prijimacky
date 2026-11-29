@@ -5,7 +5,7 @@ import * as rovnice from "../js/generators/rovnice.js";
 import { assertValidQuestion, forSeeds } from "./helpers/questions.js";
 import { assertNotUgly, lastNumber } from "./helpers/ugly.js";
 import { richToText } from "../js/lib/rich.js";
-import { formatPoly } from "../js/lib/format.js";
+import { formatPoly, formatNumber } from "../js/lib/format.js";
 import { frac, add, mul, equals } from "../js/lib/fraction.js";
 
 const TOPIC = "ma-rovnice";
@@ -209,10 +209,14 @@ test("rovnice: brackets Zkouška shows the bracket value before multiplying", ()
     const m = q.meta;
     if (m.template !== "brackets") return;
     const zk = richToText(q.solution[q.solution.length - 1]);
-    const inner = `${m.x0 < 0 ? "−" : ""}${Math.abs(m.x0)} ${m.b < 0 ? "−" : "+"} ${Math.abs(m.b)}`;
+    const inner = `${formatNumber(m.x0)} ${m.b < 0 ? "−" : "+"} ${Math.abs(m.b)}`;
     const value = m.x0 + m.b;
-    const left = m.a === -1 ? `−(${inner}) = ${-value}` : `${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · (${inner}) = ${m.a < 0 ? "−" : ""}${Math.abs(m.a)} · ${value < 0 ? `(−${-value})` : value}`;
-    assert.ok(zk.startsWith(`Zkouška: L = ${left}`) || (m.a === -1 && zk.startsWith(`Zkouška: L = −(${inner}) =`)), `seed ${seed}: ${zk}`);
+    const par = (v) => (v < 0 ? `(${formatNumber(v)})` : formatNumber(v));
+    const left =
+      m.a === -1
+        ? `−(${inner}) = ${formatNumber(-value)}`
+        : `${formatNumber(m.a)} · (${inner}) = ${formatNumber(m.a)} · ${par(value)} = ${formatNumber(m.a * value)}`;
+    assert.ok(zk.startsWith(`Zkouška: L = ${left}, P = `), `seed ${seed}: ${zk}`);
     if (m.a === -1 || m.c === -1) minusOne++;
   });
   assert.ok(minusOne > 0);
@@ -239,4 +243,23 @@ test("rovnice: the fraction template multiplies without repeating the factor", (
     const text = richToText(q.solution[0]);
     assert.equal(text, `Vynásob obě strany číslem ${m.a}: x ${m.b < 0 ? "−" : "+"} ${Math.abs(m.b)} = ${m.a * m.c < 0 ? "−" : ""}${Math.abs(m.a * m.c)}.`, `seed ${seed}`);
   });
+});
+
+test("rovnice: count-one explains the non-zero coefficient except when it is 1", () => {
+  let one = 0;
+  let other = 0;
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const m = q.meta;
+    if (m.template !== "count" || m.variant !== "one") return;
+    const text = richToText(q.solution[1]);
+    const k = m.a - m.c;
+    if (k === 1) {
+      one++;
+      assert.match(text, /^Sečti: x = −?\d+\.$/, `seed ${seed}: ${text}`);
+    } else {
+      other++;
+      assert.ok(text.endsWith(" není nula, takže můžeme dělit."), `seed ${seed}: ${text}`);
+    }
+  });
+  assert.ok(one > 0 && other > 0, `${one} ${other}`);
 });

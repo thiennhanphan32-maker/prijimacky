@@ -216,7 +216,7 @@ function genGcdWord(rng) {
   const solution = [
     [`Počet balíčků musí dělit ${a} i ${b}. Nejvíc jich bude největší společný dělitel čísel ${a} a ${b}.`],
     ...primeSteps("gcd", a, b, g),
-    [`Výsledek: počet balíčků je ${num(g)}.`],
+    [`Výsledek: počet balíčků je ${num(g)}`],
   ];
   return body(prompt, g, undefined, solution, { template: "gcd-word", a, b }, NOTE);
 }
