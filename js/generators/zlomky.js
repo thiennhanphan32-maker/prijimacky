@@ -1,13 +1,12 @@
 // Generator for the topic "ma-zlomky": arithmetic with fractions.
 import { createRng, randInt, pick } from "../lib/rng.js";
 import { gcd, lcm, frac, add, sub, mul, div, compare } from "../lib/fraction.js";
-import { formatFraction } from "../lib/format.js";
+import { weighted, retry } from "./util.js";
 
 const MINUS = "−";
 const ADD_SET = [2, 3, 4, 5, 6, 8, 9, 10, 12, 15];
 const PREFIX = "Vypočítej a výsledek zapiš zlomkem v základním tvaru:\n";
 const MAX_PART = 60;
-const MAX_TRIES = 1000;
 
 const TEMPLATES = [
   ["add", 2],
@@ -19,29 +18,8 @@ const TEMPLATES = [
   ["priority", 1],
 ];
 
-const txt = (n, d) => `${n}/${d}`;
-const fmt = formatFraction;
 // A usable result: not a whole number, and small enough to read at a glance.
 const isNice = (f) => f.d >= 2 && f.d <= MAX_PART && Math.abs(f.n) <= MAX_PART;
-
-function weighted(rng, table) {
-  const total = table.reduce((sum, [, w]) => sum + w, 0);
-  let r = rng() * total;
-  for (const [name, w] of table) {
-    r -= w;
-    if (r < 0) return name;
-  }
-  return table[table.length - 1][0];
-}
-
-// Calls build() until it returns something; it returns null to reject a try.
-function retry(template, build) {
-  for (let i = 0; i < MAX_TRIES; i++) {
-    const result = build();
-    if (result) return result;
-  }
-  throw new Error(`zlomky: template "${template}" found no question in ${MAX_TRIES} tries`);
-}
 
 // A proper fraction a/b in lowest terms with b from ADD_SET, or null.
 function properFraction(rng) {
@@ -63,6 +41,9 @@ function body(prompt, result, solution, meta) {
   return { kind: "number", prompt, answer: { value: result, form: "lowest" }, solution, meta };
 }
 
+const F = (n, d) => ({ frac: [n, d] });
+const fr = (f) => F(f.n, f.d);
+
 // Steps for a/b + c/d or a/b − c/d (a/b and c/d in lowest terms).
 function addSubSteps(op, a, b, c, d, result) {
   const common = lcm(b, d);
@@ -71,37 +52,40 @@ function addSubSteps(op, a, b, c, d, result) {
   const raw = op === "add" ? x + y : x - y;
   const steps = [[`Společný jmenovatel je ${common}.`]];
   const widened = [];
-  if (common !== b) widened.push(`${txt(a, b)} = ${txt(x, common)}`);
-  if (common !== d) widened.push(`${txt(c, d)} = ${txt(y, common)}`);
+  if (common !== b) widened.push([F(a, b), " = ", F(x, common)]);
+  if (common !== d) widened.push([F(c, d), " = ", F(y, common)]);
   if (widened.length) {
-    steps.push([`Rozšiř ${widened.length > 1 ? "zlomky" : "zlomek"}: ${widened.join(", ")}.`]);
+    const parts = widened.length > 1 ? [...widened[0], ", ", ...widened[1]] : widened[0];
+    steps.push([`Rozšiř ${widened.length > 1 ? "zlomky" : "zlomek"}: `, ...parts, "."]);
   }
   const verb = op === "add" ? "Sečti" : "Odečti";
   const sign = op === "add" ? "+" : MINUS;
-  steps.push([`${verb} čitatele: ${x} ${sign} ${y} = ${raw}, tedy ${txt(raw, common)}.`]);
-  if (gcd(raw, common) > 1) steps.push([`Zkrať: ${txt(raw, common)} = ${fmt(result)}.`]);
-  steps.push([`Výsledek: ${fmt(result)}`]);
+  steps.push([`${verb} čitatele: ${x} ${sign} ${y} = ${raw}, tedy `, F(raw, common), "."]);
+  if (gcd(raw, common) > 1) steps.push(["Zkrať: ", F(raw, common), " = ", fr(result), "."]);
+  steps.push(["Výsledek: ", fr(result)]);
   return steps;
 }
 
-// Steps for the multiplication p/q · r/s that already has a result.
+// Steps for the multiplication p/q · r/s that already has a result (no final "Výsledek").
 function mulSteps(p, q, r, s, result) {
-  const steps = [[`Vynásob čitatele a jmenovatele: ${txt(p, q)} · ${txt(r, s)} = ${txt(p * r, q * s)}.`]];
-  if (gcd(p * r, q * s) > 1) steps.push([`Zkrať: ${txt(p * r, q * s)} = ${fmt(result)}.`]);
+  const products = { frac: [[`${p} · ${r}`], [`${q} · ${s}`]] };
+  const steps = [
+    ["Vynásob čitatele a jmenovatele: ", F(p, q), " · ", F(r, s), " = ", products, " = ", F(p * r, q * s), "."],
+  ];
+  if (gcd(p * r, q * s) > 1) steps.push(["Zkrať: ", F(p * r, q * s), " = ", fr(result), "."]);
   return steps;
 }
 
 function divSteps(a, b, c, d, result) {
-  const flip = `${txt(a, b)} : ${txt(c, d)} = ${txt(a, b)} · ${txt(d, c)}`;
-  const steps = [[`Dělit zlomkem znamená násobit převráceným zlomkem: ${flip}.`]];
-  steps.push([`Vynásob čitatele a jmenovatele: ${txt(a * d, b * c)}.`]);
-  if (gcd(a * d, b * c) > 1) steps.push([`Zkrať: ${txt(a * d, b * c)} = ${fmt(result)}.`]);
-  steps.push([`Výsledek: ${fmt(result)}`]);
-  return steps;
+  const flip = [
+    "Dělit zlomkem znamená násobit převráceným zlomkem: ",
+    F(a, b), " : ", F(c, d), " = ", F(a, b), " · ", F(d, c), ".",
+  ];
+  return [flip, ...mulSteps(a, b, d, c, result), ["Výsledek: ", fr(result)]];
 }
 
 function genAdd(rng, op) {
-  return retry(op, () => {
+  return retry(`zlomky ${op}`, () => {
     const x = properFraction(rng);
     const y = properFraction(rng);
     if (!x || !y || x[1] === y[1]) return null;
@@ -117,7 +101,7 @@ function genAdd(rng, op) {
 }
 
 function genMul(rng) {
-  return retry("mul", () => {
+  return retry("zlomky mul", () => {
     const x = anyFraction(rng);
     const y = anyFraction(rng);
     if (!x || !y) return null;
@@ -127,13 +111,13 @@ function genMul(rng) {
     const result = mul(frac(a, b), frac(c, d));
     if (!isNice(result)) return null;
     const prompt = [PREFIX, shownFrac(a, b), " · ", shownFrac(c, d)];
-    const solution = [...mulSteps(a, b, c, d, result), [`Výsledek: ${fmt(result)}`]];
+    const solution = [...mulSteps(a, b, c, d, result), ["Výsledek: ", fr(result)]];
     return body(prompt, result, solution, { template: "mul", a, b, c, d });
   });
 }
 
 function genDiv(rng, template) {
-  return retry(template, () => {
+  return retry(`zlomky ${template}`, () => {
     const x = anyFraction(rng);
     const y = anyFraction(rng);
     if (!x || !y) return null;
@@ -147,32 +131,32 @@ function genDiv(rng, template) {
       prompt = [PREFIX, shownFrac(a, b), " : ", shownFrac(c, d)];
     } else {
       prompt = [PREFIX, { frac: [[shownFrac(a, b)], [shownFrac(c, d)]] }];
-      solution = [[`Zlomková čára znamená dělení: ${txt(a, b)} : ${txt(c, d)}.`], ...solution];
+      solution = [["Zlomková čára znamená dělení: ", F(a, b), " : ", F(c, d), "."], ...solution];
     }
     return body(prompt, result, solution, { template, a, b, c, d });
   });
 }
 
 function genMixed(rng) {
-  return retry("mixed", () => {
+  return retry("zlomky mixed", () => {
     const w = randInt(rng, 1, 5);
     const b = randInt(rng, 2, 9);
     const a = randInt(rng, 1, b - 1);
     if (gcd(a, b) !== 1) return null;
     const top = w * b + a;
     const result = frac(top, b);
-    const prompt = ["Převeď smíšené číslo na zlomek v základním tvaru:\n", String(w), shownFrac(a, b)];
+    const prompt = ["Převeď smíšené číslo na zlomek v základním tvaru:\n", `${w} `, shownFrac(a, b)];
     const solution = [
       [`Celé číslo vynásob jmenovatelem: ${w} · ${b} = ${w * b}.`],
-      [`Přičti čitatele: ${w * b} + ${a} = ${top}, tedy ${txt(top, b)}.`],
-      [`Výsledek: ${fmt(result)}`],
+      [`Přičti čitatele: ${w * b} + ${a} = ${top}, tedy `, F(top, b), "."],
+      ["Výsledek: ", fr(result)],
     ];
     return body(prompt, result, solution, { template: "mixed", w, a, b });
   });
 }
 
 function genPriority(rng) {
-  return retry("priority", () => {
+  return retry("zlomky priority", () => {
     const x = properFraction(rng);
     const y = properFraction(rng);
     const z = properFraction(rng);
@@ -184,9 +168,12 @@ function genPriority(rng) {
     const result = add(frac(a, b), product);
     if (!isNice(result)) return null;
     const prompt = [PREFIX, shownFrac(a, b), " + ", shownFrac(c, d), " · ", shownFrac(e, f)];
-    const reduced = gcd(c * e, d * f) > 1 ? ` = ${fmt(product)}` : "";
+    const reduced = gcd(c * e, d * f) > 1 ? [" = ", fr(product)] : [];
     const solution = [
-      [`Nejdřív násob: ${txt(c, d)} · ${txt(e, f)} = ${txt(c * e, d * f)}${reduced}.`],
+      [
+        "Nejdřív násob: ", F(c, d), " · ", F(e, f), " = ",
+        { frac: [[`${c} · ${e}`], [`${d} · ${f}`]] }, " = ", F(c * e, d * f), ...reduced, ".",
+      ],
       ...addSubSteps("add", a, b, product.n, product.d, result),
     ];
     return body(prompt, result, solution, { template: "priority", a, b, c, d, e, f });

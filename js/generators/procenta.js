@@ -2,11 +2,11 @@
 import { createRng, randInt, pick } from "../lib/rng.js";
 import { gcd, frac } from "../lib/fraction.js";
 import { formatNumber } from "../lib/format.js";
+import { weighted, retry } from "./util.js";
 
 const NBSP = " ";
 const NOTE = "U zkoušky se počítá i postup.";
 const P = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 120, 150];
-const MAX_TRIES = 1000;
 
 const TEMPLATES = [
   ["part", 2],
@@ -39,24 +39,6 @@ const num = (x) => formatNumber(x);
 const percent = (p) => `${num(p)}${NBSP}%`;
 const money = (x) => `${num(x)}${NBSP}Kč`;
 
-function weighted(rng, table) {
-  const total = table.reduce((sum, [, w]) => sum + w, 0);
-  let r = rng() * total;
-  for (const [name, w] of table) {
-    r -= w;
-    if (r < 0) return name;
-  }
-  return table[table.length - 1][0];
-}
-
-function retry(template, build) {
-  for (let i = 0; i < MAX_TRIES; i++) {
-    const result = build();
-    if (result) return result;
-  }
-  throw new Error(`procenta: template "${template}" found no question in ${MAX_TRIES} tries`);
-}
-
 function body(prompt, value, unit, solution, meta, note) {
   const answer = { value: frac(value, 1), form: "any" };
   if (unit) answer.unit = unit;
@@ -88,7 +70,7 @@ function genBase(rng) {
   const prompt = [`${percent(p)} z neznámého čísla je ${num(V)}. Urči to číslo.`];
   const solution = [
     [`${percent(p)} je ${num(V)}, takže ${num(1)}${NBSP}% je ${num(V)} : ${num(p)} = ${num(frac(Z, 100))}.`],
-    [`Celé číslo je 100${NBSP}%: ${num(frac(Z, 100))} · 100 = ${num(Z)}.`],
+    [`Hledané číslo je 100${NBSP}%: ${num(frac(Z, 100))} · 100 = ${num(Z)}.`],
     [`Výsledek: ${num(Z)}`],
   ];
   return body(prompt, Z, undefined, solution, { template: "base", p, Z, V });
@@ -107,7 +89,7 @@ function genPercent(rng) {
 
 // Price X (multiple of 10, in the item's range) such that X · (100 ± p) / 100 is whole.
 function priceChange(rng, template, items, percents, sign) {
-  return retry(template, () => {
+  return retry(`procenta ${template}`, () => {
     const it = pick(rng, items);
     const p = pick(rng, percents);
     const X = 10 * randInt(rng, it.min / 10, it.max / 10);
@@ -143,7 +125,7 @@ function genIncrease(rng) {
 
 function genInterest(rng) {
   const { name, verb } = pick(rng, SAVERS);
-  const { J, r, interest } = retry("interest", () => {
+  const { J, r, interest } = retry("procenta interest", () => {
     const J = 10000 * randInt(rng, 1, 20);
     const r = randInt(rng, 1, 5);
     const interest = (J * r) / 100;

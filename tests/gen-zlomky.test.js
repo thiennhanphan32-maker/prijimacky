@@ -33,7 +33,7 @@ function shown(m) {
 
 test("zlomky: registered and deterministic", () => {
   assert.equal(GENERATORS[TOPIC], zlomky);
-  assert.deepEqual(zlomky.generate(77), zlomky.generate(77));
+  for (let seed = 1; seed <= 400; seed++) assert.deepEqual(zlomky.generate(seed), zlomky.generate(seed), `seed ${seed}`);
 });
 
 test("zlomky: 400 seeds are valid, every template appears", () => {
@@ -93,7 +93,8 @@ test("zlomky: prompts are clean and use the right structure", () => {
     assert.doesNotMatch(text, /undefined|NaN|\b1x|\+ −|− −|−0\b/, `seed ${seed}: ${text}`);
     if (q.meta.template === "mixed") {
       assert.ok(text.startsWith("Převeď smíšené číslo na zlomek v základním tvaru:\n"), text);
-      assert.equal(q.prompt[1], String(q.meta.w));
+      assert.equal(q.prompt[1], `${q.meta.w} `);
+      assert.match(text, /\d \d+\/\d+$/, text);
       assert.deepEqual(q.prompt[2], { frac: [q.meta.a, q.meta.b] });
     } else {
       assert.ok(text.startsWith("Vypočítej a výsledek zapiš zlomkem v základním tvaru:\n"), text);
@@ -126,5 +127,32 @@ test("zlomky: solution names the moves and ends with the answer", () => {
       assert.equal(reduces, gcd(raw, L) > 1, `seed ${seed}`);
     }
     if (t === "priority") assert.ok(steps[0].startsWith("Nejdřív násob: "), steps[0]);
+  });
+});
+
+test("zlomky: every fraction in a solution is a stacked frac segment", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    for (const step of q.solution) {
+      for (const seg of step) {
+        if (typeof seg === "string") assert.doesNotMatch(seg, /\d\s*\/\s*\d/, `seed ${seed}: ${seg}`);
+      }
+    }
+  });
+});
+
+test("zlomky: the last step ends with the reduced answer as a frac", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    const last = q.solution[q.solution.length - 1];
+    const fracs = last.filter((seg) => typeof seg === "object" && "frac" in seg);
+    const { frac: [n, d] } = fracs[fracs.length - 1];
+    assert.deepEqual(frac(n, d), q.answer.value, `seed ${seed}`);
+  });
+});
+
+test("zlomky: multiplication steps show the products", () => {
+  forSeeds(GENERATORS, TOPIC, 400, (q, seed) => {
+    if (!["mul", "div", "complex", "priority"].includes(q.meta.template)) return;
+    const steps = q.solution.map((s) => richToText(s));
+    assert.ok(steps.some((s) => / · .*=.*\d · \d.*\/.*\d · \d/.test(s)), `seed ${seed}: ${steps.join(" | ")}`);
   });
 });

@@ -5,6 +5,7 @@ import * as procenta from "../js/generators/procenta.js";
 import { assertValidQuestion, forSeeds } from "./helpers/questions.js";
 import { richToText } from "../js/lib/rich.js";
 import { gcd } from "../js/lib/fraction.js";
+import { formatNumber } from "../js/lib/format.js";
 
 const TOPIC = "ma-procenta";
 const TEMPLATES = ["part", "base", "percent", "discount", "increase", "interest"];
@@ -47,7 +48,7 @@ function answerOf(m) {
 
 test("procenta: registered and deterministic", () => {
   assert.equal(GENERATORS[TOPIC], procenta);
-  assert.deepEqual(procenta.generate(5), procenta.generate(5));
+  for (let seed = 1; seed <= 400; seed++) assert.deepEqual(procenta.generate(seed), procenta.generate(seed), `seed ${seed}`);
 });
 
 test("procenta: 400 seeds are valid, every template appears", () => {
@@ -115,7 +116,7 @@ test("procenta: wording, no-break spaces, decimal comma", () => {
       assert.match(text, /^\S+ (stál|stála|stálo) [\d ]+ Kč\. Ve výprodeji (ho|ji) zlevnili o \d+ %\. Kolik stojí teď\?$/, text);
     }
     if (m.template === "increase") {
-      assert.match(text, /(stál|stála) [\d ]+ Kč\. Cena se zvýšila o \d+ %\. Kolik stojí teď\?$/, text);
+      assert.match(text, /^\S+(?: do kina)? (stál|stála) [\d ]+ Kč\. Cena se zvýšila o \d+ %\. Kolik stojí teď\?$/, text);
     }
     if (m.template === "interest") {
       assert.match(text, /^(Paní Nováková uložila|Pan Dvořák uložil|Teta Jana uložila) [\d ]+ Kč na jeden rok\. Úroková míra je \d % ročně a z úroku se platí daň 15 %\./, text);
@@ -139,5 +140,7 @@ test("procenta: solution has steps and ends with the answer", () => {
     const last = richToText(q.solution[q.solution.length - 1]);
     assert.ok(last.startsWith("Výsledek: "), `seed ${seed}: ${last}`);
     assert.ok(q.solution.length >= 2, `seed ${seed}`);
+    const unit = q.answer.unit ? ` ${q.answer.unit}` : "";
+    assert.ok(last.endsWith(formatNumber(q.answer.value) + unit), `seed ${seed}: ${last}`);
   });
 });
