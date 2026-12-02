@@ -1,5 +1,6 @@
 import { h, icon } from "../dom.js";
 import { SUBJECT_NAMES } from "../../config.js";
+import { entryInvite, untestedCount } from "../../lib/entry.js";
 import { STATUS_LABELS, masteryPercent } from "../../lib/mastery.js";
 import { statusesFrom } from "../../lib/state.js";
 
@@ -9,6 +10,15 @@ export function statusChip(ctx, topic, status) {
   if (topic.paperOnly) [kind, text] = ["none", "Jen na papíře"];
   else if (!ctx.available.has(topic.id)) [kind, text] = ["none", "Připravuji"];
   return h("span", { class: `chip chip-${kind}` }, text);
+}
+
+// The way to the entry test of everything, or nothing when all is tested.
+export function entryLink(ctx) {
+  const invite = entryInvite(untestedCount(ctx.getState(), { topics: ctx.catalog.index.topics, available: ctx.available }));
+  return invite && h("div", { class: "rows" },
+    h("a", { id: "entry-link", class: "row", href: invite.href },
+      h("span", { class: "row-name" }, invite.title, " ", h("span", { class: "row-sub" }, invite.text)),
+      icon("next")));
 }
 
 function topicRow(ctx, topic, status) {
@@ -36,5 +46,5 @@ export function render(ctx) {
       ]));
   };
 
-  return h("div", { class: "view" }, h("h1", null, "Mapa"), subjectSection("ma"), subjectSection("cj"));
+  return h("div", { class: "view" }, h("h1", null, "Mapa"), entryLink(ctx), subjectSection("ma"), subjectSection("cj"));
 }
