@@ -49,6 +49,21 @@ test("changing any app file changes the version", () => {
   assert.equal(a, c);
 });
 
+test("version does not depend on line endings of text files", () => {
+  const lf = { ...appFiles, "index.html": "<html>\n<body>\n</body>\n</html>\n", "js/app.js": "a\nb\n", "data/topics.json": "{\n}\n" };
+  const crlf = Object.fromEntries(Object.entries(lf).map(([k, v]) => [k, v.replace(/\n/g, "\r\n")]));
+  assert.equal(buildServiceWorker(fakeApp(lf)), buildServiceWorker(fakeApp(crlf)));
+});
+
+test("a binary file with CRLF bytes hashes differently from one with LF bytes", () => {
+  const a = Buffer.from([0x89, 0x50, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const b = Buffer.from([0x89, 0x50, 0x0a, 0x1a, 0x0a]);
+  assert.notEqual(
+    version(buildServiceWorker(fakeApp({ ...appFiles, "icons/icon-192.png": a }))),
+    version(buildServiceWorker(fakeApp({ ...appFiles, "icons/icon-192.png": b }))),
+  );
+});
+
 test("sw.js is up to date (run: node tools/build-sw.mjs)", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   assert.equal(readFileSync(join(root, "sw.js"), "utf8"), buildServiceWorker(root));

@@ -26,13 +26,22 @@ export function appFiles(root) {
   return files.sort();
 }
 
+const TEXT_FILE = /\.(html|css|js|mjs|json|webmanifest|svg)$/;
+
+// Git stores text files with LF, but a Windows working tree may have CRLF. Text is hashed
+// with LF so the version is the same on every checkout; binary files are hashed as they are.
+function contentOf(path) {
+  const bytes = readFileSync(path);
+  return TEXT_FILE.test(path) ? Buffer.from(bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1") : bytes;
+}
+
 export function buildServiceWorker(root) {
   const files = appFiles(root);
   const hash = createHash("sha256");
   for (const file of files) {
     hash.update(file);
     hash.update("\0");
-    hash.update(readFileSync(join(root, file)));
+    hash.update(contentOf(join(root, file)));
     hash.update("\0");
   }
   const version = hash.digest("hex").slice(0, 12);
