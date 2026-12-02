@@ -60,7 +60,9 @@ export function arcAngles(percent) {
 export function planetLayout({ width, height, top, wide }) {
   const room = height - top - ARC_GAP - 12 - 24;
   const r = Math.max(48, wide ? Math.min(width * 0.45, room / 2) : Math.min(width * 0.55, room / 1.6));
-  return { cx: width / 2, cy: Math.round(top + ARC_GAP + 12 + r), r };
+  const highest = top + ARC_GAP + 12 + r;
+  const cy = wide ? Math.max(highest, (highest + height - 24 - r) / 2) : highest;
+  return { cx: width / 2, cy: Math.round(cy), r };
 }
 
 const MARGIN = 12;

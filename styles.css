@@ -764,6 +764,11 @@ body:has(.session) .toasts { top: calc(16px + env(safe-area-inset-top)); bottom:
   .shell:has(.session) .nav { display: none; }
 }
 
+/* A phone on its side: the main button would take half of the screen */
+@media (max-height: 480px) {
+  .home-go { position: static; }
+}
+
 /* A short phone */
 @media (max-height: 700px) and (max-width: 899.98px) {
   .count b { font-size: 3.25rem; }

@@ -67,6 +67,9 @@ test("the planet fits: under the header, the cities above the edge of the sheet"
   const wide = planetLayout({ width: 640, height: 800, top: 120, wide: true });
   assert.ok(wide.cy + wide.r <= 800);
   assert.ok(wide.cx - wide.r >= 0);
+  // narrow column: in the middle of the room
+  const column = planetLayout({ width: 300, height: 800, top: 120, wide: true });
+  assert.ok(column.cy - column.r > 250 && column.cy + column.r < 700);
   assert.ok(planetLayout({ width: 0, height: 0, top: 0, wide: false }).r > 0);
 });
 
