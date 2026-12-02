@@ -19,14 +19,14 @@ const SENTENCES = [
   "Vítr celou noc bil do oken.",
   "Venku bylo celý den krásně.",
   "Ve sklenici byla pitná voda.",
-  "Na kopci stál starý mlýn a v lese houkal výr.",
+  "Na kopci stál starý mlýn a z lesa houkal výr.",
   "Ze zahrady bylo slyšet zpěv ptáků.",
   "Přes kuchyň přeběhla myš.",
-  "Po tréninku jsme se myli ve sprše a trenér nám radil, jak lépe mířit na koš.",
+  "Trenér nám radil, jak lépe mířit na koš, a po tréninku jsme se myli ve sprše.",
   "Kůň má na nohou silná kopyta.",
   "Na jaře je ve vzduchu hodně pylu z květů.",
-  "Musíme ráno brzy vstávat, protože jedeme na výlet.",
-  "Jak se tahle květina nazývá?",
+  "Zítra musíme brzy vstát, protože jedeme na výlet.",
+  "Jak se tato květina nazývá?",
   "Na krmítku sedí sýkora.",
 ];
 

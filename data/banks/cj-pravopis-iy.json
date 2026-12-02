@@ -220,7 +220,7 @@
     {
       "id": "iy-009",
       "status": "approved",
-      "rule": "Bil je tvar slovesa bít (tlouct, udeřit). Bít na rozdíl od být není vyjmenované slovo.",
+      "rule": "Bil je tvar slovesa bít (udeřit). Bít na rozdíl od být není vyjmenované slovo, proto po b píšeme i.",
       "kind": "letter",
       "prompt": [
         "Vítr celou noc b",
@@ -240,7 +240,7 @@
       ],
       "solution": [
         [
-          "Bil je tvar slovesa bít (tlouct, udeřit). Bít na rozdíl od být není vyjmenované slovo."
+          "Bil je tvar slovesa bít (udeřit). Bít na rozdíl od být není vyjmenované slovo, proto po b píšeme i."
         ]
       ]
     },
@@ -274,7 +274,7 @@
     {
       "id": "iy-011",
       "status": "approved",
-      "rule": "Pitná souvisí se slovesem pít, které není vyjmenované slovo.",
+      "rule": "Pitná souvisí se slovesem pít, které není vyjmenované slovo, proto po p píšeme i.",
       "kind": "letter",
       "prompt": [
         "Ve sklenici byla p",
@@ -294,7 +294,7 @@
       ],
       "solution": [
         [
-          "Pitná souvisí se slovesem pít, které není vyjmenované slovo."
+          "Pitná souvisí se slovesem pít, které není vyjmenované slovo, proto po p píšeme i."
         ]
       ]
     },
@@ -308,7 +308,7 @@
         {
           "gap": 0
         },
-        "n a v lese houkal v",
+        "n a z lesa houkal v",
         {
           "gap": 1
         },
@@ -393,38 +393,38 @@
     {
       "id": "iy-015",
       "status": "approved",
-      "rule": "Myli je tvar slovesa mýt, vyjmenovaného slova po m. Mířit vyjmenované slovo není.",
+      "rule": "Mířit není vyjmenované slovo, proto po m píšeme í. Myli je tvar slovesa mýt, vyjmenovaného slova po m.",
       "kind": "letter",
       "prompt": [
-        "Po tréninku jsme se m",
+        "Trenér nám radil, jak lépe m",
         {
           "gap": 0
         },
-        "li ve sprše a trenér nám radil, jak lépe m",
+        "řit na koš, a po tréninku jsme se m",
         {
           "gap": 1
         },
-        "řit na koš."
+        "li ve sprše."
       ],
       "gaps": [
-        {
-          "options": [
-            "i",
-            "y"
-          ],
-          "correct": "y"
-        },
         {
           "options": [
             "í",
             "ý"
           ],
           "correct": "í"
+        },
+        {
+          "options": [
+            "i",
+            "y"
+          ],
+          "correct": "y"
         }
       ],
       "solution": [
         [
-          "Myli je tvar slovesa mýt, vyjmenovaného slova po m. Mířit vyjmenované slovo není."
+          "Mířit není vyjmenované slovo, proto po m píšeme í. Myli je tvar slovesa mýt, vyjmenovaného slova po m."
         ]
       ]
     },
@@ -485,14 +485,14 @@
     {
       "id": "iy-018",
       "status": "approved",
-      "rule": "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-.",
+      "rule": "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-, ve které se vždy píše ý.",
       "kind": "letter",
       "prompt": [
-        "Musíme ráno brz",
+        "Zítra musíme brz",
         {
           "gap": 0
         },
-        " vstávat, protože jedeme na v",
+        " vstát, protože jedeme na v",
         {
           "gap": 1
         },
@@ -516,7 +516,7 @@
       ],
       "solution": [
         [
-          "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-."
+          "Brzy je vyjmenované slovo po z. Výlet začíná předponou vý-, ve které se vždy píše ý."
         ]
       ]
     },
@@ -526,7 +526,7 @@
       "rule": "Nazývat se je vyjmenované slovo po z.",
       "kind": "letter",
       "prompt": [
-        "Jak se tahle květina naz",
+        "Jak se tato květina naz",
         {
           "gap": 0
         },
