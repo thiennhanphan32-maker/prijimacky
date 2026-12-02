@@ -39,7 +39,7 @@ export function simulate({ days, accuracy, minutes = 20, seed = 1, start = "2026
       const { topicId } = parseRef(ref);
       const correct = rng() < chance(topicId);
       session = answerCurrent(session, correct);
-      state = recordAnswer(state, { ref, topicId, correct }, today);
+      state = recordAnswer(state, { ref, topicId, correct, review: plan.blocks[block].kind === "review" }, today);
       for (const i of finishedBlocks(session)) state = markBlockDone(state, today, i);
       note(asked, topicId, day);
       if (plan.blocks[block].kind !== "review") note(planned, topicId, day);

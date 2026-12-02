@@ -118,10 +118,11 @@ export function lastAnswered(state) {
   return new Map(state.answers.map((a, i) => [a.topicId, i]));
 }
 
-// How many days ago each topic was answered last. A topic that was never answered waits since the first answer of all.
+// For how many days each topic had no new question; repeated mistakes do not count.
+// A topic that was never answered waits since the first answer of all.
 export function idleDays(state, topics, today) {
   if (state.answers.length === 0) return new Map();
-  const days = new Map(state.answers.map((a) => [a.topicId, a.day]));
+  const days = new Map(state.answers.filter((a) => !a.review).map((a) => [a.topicId, a.day]));
   return new Map(topics.map((t) => [t.id, daysBetween(days.get(t.id) ?? state.answers[0].day, today)]));
 }
 

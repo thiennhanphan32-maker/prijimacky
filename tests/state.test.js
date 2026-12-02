@@ -243,6 +243,9 @@ test("lastAnswered and idleDays: the last answer of each topic, a new topic wait
   assert.deepEqual([...lastAnswered(state)], [["ma-a", 2], ["cj-a", 1]]);
   const topics = [{ id: "ma-a" }, { id: "cj-a" }, { id: "cj-b" }];
   assert.deepEqual([...idleDays(state, topics, "2027-01-11")], [["ma-a", 6], ["cj-a", 8], ["cj-b", 10]]);
+  // a repeated mistake is nothing new from the topic
+  const repeated = recordAnswer(state, { ref: "g:cj-a/1", topicId: "cj-a", correct: true, review: true }, "2027-01-09");
+  assert.equal(idleDays(repeated, topics, "2027-01-11").get("cj-a"), 8);
   assert.equal(idleDays(emptyState(), topics, "2027-01-11").size, 0);
 });
 

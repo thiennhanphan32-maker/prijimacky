@@ -145,10 +145,11 @@ test("every topic keeps coming back, whatever the student knows", () => {
   for (const minutes of [10, 20, 40]) {
     for (const accuracy of [0.5, 0.7, 0.95]) {
       for (const seed of [1, 2, 3]) {
-        const { asked } = simulate({ days, accuracy, minutes, seed });
+        const { asked, planned } = simulate({ days, accuracy, minutes, seed });
         for (const id of TOPICS) {
-          const gap = longestGap(asked.get(id), days);
-          assert.ok(gap <= 16, `${id}: ${gap} days without a question (${minutes} min, ${accuracy}, seed ${seed})`);
+          assert.ok(asked.get(id).length >= planned.get(id).length);
+          const gap = longestGap(planned.get(id), days);
+          assert.ok(gap <= 18, `${id}: ${gap} days without a new question (${minutes} min, ${accuracy}, seed ${seed})`);
         }
       }
     }
@@ -157,7 +158,7 @@ test("every topic keeps coming back, whatever the student knows", () => {
 
 test("one topic known well and one not at all keep coming back too", () => {
   for (const good of TOPICS) {
-    const { asked } = simulate({ days: 131, accuracy: (id) => (id === good ? 1 : 0.1), seed: 7 });
-    for (const id of TOPICS) assert.ok(longestGap(asked.get(id), 131) <= 18, `${id}, good ${good}: ${longestGap(asked.get(id), 131)}`);
+    const { planned } = simulate({ days: 131, accuracy: (id) => (id === good ? 1 : 0.1), seed: 7 });
+    for (const id of TOPICS) assert.ok(longestGap(planned.get(id), 131) <= 18, `${id}, good ${good}: ${longestGap(planned.get(id), 131)}`);
   }
 });

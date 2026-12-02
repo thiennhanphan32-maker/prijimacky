@@ -39,7 +39,7 @@ function reviewCount(dueCount, budget) {
 }
 
 // lastAnswered: topic id -> position of its last answer. Equally weak topics take turns by it.
-// idleDays: topic id -> days since its last answer.
+// idleDays: topic id -> days since its last new question.
 export function buildDailyPlan({
   topics, statuses, answerCounts, lastAnswered = new Map(), idleDays = new Map(), available, dueCount, minutes,
 }) {
