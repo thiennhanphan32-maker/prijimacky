@@ -92,6 +92,7 @@ test("zlomky: prompts are clean and use the right structure", () => {
     const text = richToText(q.prompt);
     assert.doesNotMatch(text, /undefined|NaN|\b1x|\+ −|− −|−0\b/, `seed ${seed}: ${text}`);
     if (q.meta.template === "mixed") {
+      assert.match(richToText(q.solution[0]), /^Celou část vynásob jmenovatelem: /);
       assert.ok(text.startsWith("Převeď smíšené číslo na zlomek v základním tvaru:\n"), text);
       assert.equal(q.prompt[1], `${q.meta.w} `);
       assert.match(text, /\d \d+\/\d+$/, text);

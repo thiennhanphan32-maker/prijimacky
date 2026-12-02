@@ -147,7 +147,7 @@ function genMixed(rng) {
     const result = frac(top, b);
     const prompt = ["Převeď smíšené číslo na zlomek v základním tvaru:\n", `${w} `, shownFrac(a, b)];
     const solution = [
-      [`Celé číslo vynásob jmenovatelem: ${w} · ${b} = ${w * b}.`],
+      [`Celou část vynásob jmenovatelem: ${w} · ${b} = ${w * b}.`],
       [`Přičti čitatele: ${w * b} + ${a} = ${top}, tedy `, F(top, b), "."],
       ["Výsledek: ", fr(result)],
     ];

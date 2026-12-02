@@ -197,7 +197,7 @@ function genLcmWord(rng) {
   const l = lcm(a, b);
   const prompt = [
     `Autobus linky A odjíždí ze zastávky každých ${a}${NBSP}minut, autobus linky B každých ${b}${NBSP}minut. ` +
-      "V 6.00 odjely oba současně. Za kolik minut nejdříve odjedou zase současně?",
+      "V 6.00 odjely oba autobusy současně. Za kolik minut nejdříve odjedou zase současně?",
   ];
   const solution = [
     [`Oba autobusy odjedou zároveň po násobku obou intervalů, hledáme tedy nejmenší společný násobek čísel ${a} a ${b}.`],
@@ -211,7 +211,7 @@ function genGcdWord(rng) {
   const [a, b] = pairOf(() => randInt(rng, 12, 96), (x, y) => gcd(x, y) >= 2);
   const g = gcd(a, b);
   const prompt = [
-    `Máme ${a} jablek a ${b} hrušek. Chceme z nich udělat co nejvíc stejných balíčků tak, aby nic nezbylo. Kolik balíčků bude?`,
+    `Máme ${a} jablek a ${b} hrušek. Chceme je rozdělit do co největšího počtu balíčků tak, aby v každém bylo stejně jablek a stejně hrušek a aby nic nezbylo. Kolik balíčků bude?`,
   ];
   const solution = [
     [`Počet balíčků musí dělit ${a} i ${b}. Nejvíc jich bude největší společný dělitel čísel ${a} a ${b}.`],

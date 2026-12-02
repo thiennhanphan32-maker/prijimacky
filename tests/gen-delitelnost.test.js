@@ -131,7 +131,7 @@ test("delitelnost: word problems keep the wording, unit, note and no-break space
       assert.ok(BUS.includes(m.a) && BUS.includes(m.b) && m.a !== m.b, why);
       assert.equal(
         richToText(q.prompt),
-        `Autobus linky A odjíždí ze zastávky každých ${m.a}${NBSP}minut, autobus linky B každých ${m.b}${NBSP}minut. V 6.00 odjely oba současně. Za kolik minut nejdříve odjedou zase současně?`,
+        `Autobus linky A odjíždí ze zastávky každých ${m.a}${NBSP}minut, autobus linky B každých ${m.b}${NBSP}minut. V 6.00 odjely oba autobusy současně. Za kolik minut nejdříve odjedou zase současně?`,
         why,
       );
       assert.deepEqual(q.answer.value, { n: lcmLoop(m.a, m.b), d: 1 }, why);
@@ -145,7 +145,7 @@ test("delitelnost: word problems keep the wording, unit, note and no-break space
       assert.ok(inRange(m.a, 12, 96) && inRange(m.b, 12, 96) && m.a !== m.b, why);
       assert.equal(
         richToText(q.prompt),
-        `Máme ${m.a} jablek a ${m.b} hrušek. Chceme z nich udělat co nejvíc stejných balíčků tak, aby nic nezbylo. Kolik balíčků bude?`,
+        `Máme ${m.a} jablek a ${m.b} hrušek. Chceme je rozdělit do co největšího počtu balíčků tak, aby v každém bylo stejně jablek a stejně hrušek a aby nic nezbylo. Kolik balíčků bude?`,
         why,
       );
       const want = gcdLoop(m.a, m.b);
