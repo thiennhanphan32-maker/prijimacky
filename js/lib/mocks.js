@@ -1,6 +1,6 @@
 // Mock exams: results over time, the timer and the points form.
 import { MAX_POINTS, SUBJECT_NAMES } from "../config.js";
-import { czPlural, daysBetween } from "./dates.js";
+import { czPlural, daysBetween, todayString } from "./dates.js";
 
 export const pointsText = (n) => `${n} ${czPlural(n, ["bod", "body", "bodů"])}`;
 
@@ -27,6 +27,9 @@ export function clockText(seconds) {
   const two = (n) => String(n).padStart(2, "0");
   return `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
 }
+
+// The result belongs to the day the test was started, also when it ends after midnight.
+export const mockDay = (startedAtIso) => todayString(new Date(startedAtIso));
 
 export function validatePoints(text, max = MAX_POINTS) {
   const trimmed = text.trim();

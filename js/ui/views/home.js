@@ -3,7 +3,7 @@ import { countdown, czPlural } from "../../lib/dates.js";
 import { masteryPercent } from "../../lib/mastery.js";
 import { buildDailyPlan } from "../../lib/plan.js";
 import { dueItems } from "../../lib/review.js";
-import { answersByTopic, ensureTodayPlan, statusesFrom } from "../../lib/state.js";
+import { answersByTopic, ensureTodayPlan, planMinutes, statusesFrom } from "../../lib/state.js";
 
 export const tasks = (n) => `${n} ${czPlural(n, ["úloha", "úlohy", "úloh"])}`;
 
@@ -73,7 +73,7 @@ export function render(ctx) {
       h("div", { class: "planet-body" }),
       h("div", { class: "planet-light" })),
     h("section", { class: "card", "aria-labelledby": "plan-title" },
-      h("h2", { id: "plan-title" }, `Dnes · ${state.settings.minutes} minut`),
+      h("h2", { id: "plan-title" }, `Dnes · ${planMinutes(state)} minut`),
       blocks.length === 0
         ? h("p", null, "Dnes není co dělat. Mrkni na mapu.")
         : h("ol", { role: "list" }, blocks.map((block, i) => blockRow(ctx, block, done.includes(i))))),

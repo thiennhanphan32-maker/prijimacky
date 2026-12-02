@@ -1,7 +1,7 @@
 // Progress, settings, backup and reported questions.
 import { confirmDialog, h } from "../dom.js";
 import { SUBJECT_NAMES } from "../../config.js";
-import { backupFileName, makeBackup, readBackup } from "../../lib/backup.js";
+import { BackupError, UNREADABLE, backupFileName, makeBackup, readBackup, restoreErrorText } from "../../lib/backup.js";
 import { STATUS_LABELS, masteryPercent, statusCounts } from "../../lib/mastery.js";
 import { validatePoints } from "../../lib/mocks.js";
 import { reportsToText } from "../../lib/reports.js";
@@ -68,8 +68,7 @@ function goalForm(ctx) {
     const patch = { targetSchool: school.value, targetPoints: value };
     ui.goal = null;
     ui.goalError = null;
-    ctx.setState(setSettings(ctx.getState(), patch));
-    ctx.toast("Uloženo.");
+    if (ctx.setState(setSettings(ctx.getState(), patch))) ctx.toast("Uloženo.");
   };
   return h("form", { class: "form", novalidate: true, onsubmit },
     h("label", { class: "field" }, "Cílová škola", school),
@@ -93,26 +92,24 @@ async function restoreBackup(ctx, file) {
   });
   if (!sure) return;
   const here = ui;
-  let error = null;
+  let error;
   try {
     const text = await file.text().catch(() => {
-      throw new Error("Soubor se nepodařilo přečíst.");
+      throw new BackupError(UNREADABLE);
     });
     const state = readBackup(text);
-    if (!(await ctx.restore(state))) error = "Zálohu se nepodařilo uložit. Pokrok zůstal, jak byl.";
-  } catch (err) {
-    error = err.message;
-  }
-  if (!error) {
-    ctx.toast("Záloha je obnovená.");
-    // the form must show the restored values, not what was typed before
+    // reset first: restoring draws the screen, and the form must show the restored values, not what was typed before
+    const typed = { ...here };
     Object.assign(here, fresh());
-  } else if (here !== ui) {
-    ctx.toast(error);
-    return;
-  } else {
-    ui.backupError = error;
+    if (ctx.restore(state)) return ctx.toast("Záloha je obnovená.");
+    Object.assign(here, typed);
+    error = "Zálohu se nepodařilo uložit. Pokrok zůstal, jak byl.";
+  } catch (err) {
+    if (!(err instanceof BackupError)) console.error(err);
+    error = restoreErrorText(err);
   }
+  if (here !== ui) return ctx.toast(error);
+  ui.backupError = error;
   ctx.redraw();
 }
 

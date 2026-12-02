@@ -2,7 +2,7 @@
 import { announce, confirmDialog, externalLink, h, svg } from "../dom.js";
 import { EXAM_MINUTES, MAX_POINTS, SUBJECT_NAMES } from "../../config.js";
 import { formatDay } from "../../lib/dates.js";
-import { chartPoints, clockText, mockSummary, pointsText, remainingSeconds, validatePoints } from "../../lib/mocks.js";
+import { chartPoints, clockText, mockDay, mockSummary, pointsText, remainingSeconds, validatePoints } from "../../lib/mocks.js";
 import { addMock, removeMock, startTimer, stopTimer } from "../../lib/state.js";
 
 const SUBJECTS = ["ma", "cj"];
@@ -136,9 +136,10 @@ function savePoints(ctx, test, text) {
   }
   form = null;
   const state = ctx.getState();
-  ctx.setState(stopTimer(addMock(state, { testId: test.id, subject: test.subject, points, day: ctx.today() })));
+  const result = { testId: test.id, subject: test.subject, points, day: mockDay(state.timer.startedAt) };
+  const saved = ctx.setState(stopTimer(addMock(state, result)));
   show();
-  ctx.toast(`Uloženo: ${pointsText(points)}.`);
+  if (saved) ctx.toast(`Uloženo: ${pointsText(points)}.`);
 }
 
 async function discard(ctx) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makeBackup, readBackup, backupFileName } from "../js/lib/backup.js";
+import { makeBackup, readBackup, backupFileName, restoreErrorText, UNREADABLE, BackupError } from "../js/lib/backup.js";
 import { emptyState, recordAnswer } from "../js/lib/state.js";
 
 const MSG = "Tohle není záloha z tohoto webu.";
@@ -28,4 +28,21 @@ test("readBackup rejects anything else with the exact message", () => {
 
 test("backupFileName", () => {
   assert.equal(backupFileName("2026-11-28"), "prijimacky-zaloha-2026-11-28.json");
+});
+
+test("a backup keeps the minutes of today's plan, and old backups without them work", () => {
+  const today = { date: "2026-11-28", blocks: [], done: [], minutes: 10 };
+  assert.deepEqual(readBackup(makeBackup({ ...s, today })).today, today);
+  const { minutes, ...old } = today;
+  assert.deepEqual(readBackup(makeBackup({ ...s, today: old })).today, old);
+});
+
+test("restoreErrorText: our messages as they are, anything else in Czech", () => {
+  let err;
+  try { readBackup("x"); } catch (e) { err = e; }
+  assert.equal(restoreErrorText(err), MSG);
+  assert.equal(restoreErrorText(new BackupError(UNREADABLE)), "Soubor se nepodařilo přečíst.");
+  for (const other of [new TypeError("x is not a function"), undefined, "x"]) {
+    assert.equal(restoreErrorText(other), "Zálohu se nepodařilo obnovit.");
+  }
 });

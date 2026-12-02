@@ -40,3 +40,24 @@ export function saveState(state, storage) {
     return false;
   }
 }
+
+// Holds the current state. Both changes save at once, so nothing can come between.
+export function createStore(state, save = saveState) {
+  let replacements = 0;
+  return {
+    get: () => state,
+    // A change of the progress. It counts even when it could not be saved; the result says whether it was.
+    set(next) {
+      state = next;
+      return save(next);
+    },
+    // Other progress instead of this one. All or nothing: when it cannot be saved, the current one stays.
+    replace(next) {
+      if (!save(next)) return false;
+      state = next;
+      replacements++;
+      return true;
+    },
+    replacements: () => replacements,
+  };
+}

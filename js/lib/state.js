@@ -78,7 +78,10 @@ function cleanReport(r) {
 function cleanToday(t) {
   if (!isObj(t) || !isDay(t.date) || !Array.isArray(t.blocks) || !Array.isArray(t.done)) return null;
   if (!t.blocks.every(isObj) || !t.done.every(Number.isInteger)) return null;
-  return { date: t.date, blocks: t.blocks.map((b) => ({ ...b })), done: t.done.slice() };
+  const today = { date: t.date, blocks: t.blocks.map((b) => ({ ...b })), done: t.done.slice() };
+  // plans saved by older versions have no minutes
+  if (MINUTES.includes(t.minutes)) today.minutes = t.minutes;
+  return today;
 }
 
 function cleanTimer(t) {
@@ -119,7 +122,12 @@ export function recentRefs(state, topicId, n) {
 export function ensureTodayPlan(state, today, makePlan) {
   if (state.today && state.today.date === today) return state;
   const { blocks } = makePlan();
-  return { ...state, today: { date: today, blocks, done: [] } };
+  return { ...state, today: { date: today, blocks, done: [], minutes: state.settings.minutes } };
+}
+
+// The minutes today's plan was made for. The setting may have changed since.
+export function planMinutes(state) {
+  return state.today?.minutes ?? state.settings.minutes;
 }
 
 export function markBlockDone(state, today, index) {

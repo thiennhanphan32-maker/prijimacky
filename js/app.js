@@ -1,11 +1,12 @@
 // Boot: load data and progress, then show the screen the address asks for.
 import { loadCatalog, bankLoader } from "./data.js";
-import { loadState, saveState } from "./store.js";
+import { createStore, loadState } from "./store.js";
 import { GENERATORS } from "./generators/index.js";
 import { czPlural, todayString } from "./lib/dates.js";
 import { askable, banksOf } from "./lib/resolve.js";
 import { dueItems } from "./lib/review.js";
 import { parseRoute } from "./lib/routes.js";
+import { settledWithin } from "./lib/wait.js";
 import { closeDialogs, h, icon, toast } from "./ui/dom.js";
 import * as home from "./ui/views/home.js";
 import * as map from "./ui/views/map.js";
@@ -16,6 +17,7 @@ import * as mock from "./ui/views/mock.js";
 import * as progress from "./ui/views/progress.js";
 
 const VIEWS = { home, map, topic, session, mistakes, mock, progress };
+const BANKS_WAIT = 2500;
 const LOAD_ERROR = "Web se nepodařilo načíst. Zkus stránku obnovit.";
 
 // screens: route names (or session modes) that belong to the item; the first is the item's own screen.
@@ -87,7 +89,7 @@ function focusHeading() {
 
 async function start(catalog) {
   const loaded = loadState();
-  let state = loaded.state;
+  const store = createStore(loaded.state);
   if (loaded.recovered) toast("Uložený pokrok byl poškozený, začínáme znovu. Kopie zůstala v prohlížeči.");
 
   let rendering = false;
@@ -104,23 +106,23 @@ async function start(catalog) {
     available: new Set([...Object.keys(GENERATORS), ...catalog.bankIds]),
     banks,
     loadBank: bankLoader(banks),
-    getState: () => state,
+    getState: store.get,
     setState(next) {
-      state = next;
-      if (!saveState(next)) toast("Pokrok se nepodařilo uložit.");
+      const saved = store.set(next);
+      if (!saved) toast("Pokrok se nepodařilo uložit.");
       // a view that saves while it is being drawn already draws the new state
       if (!rendering) render();
+      return saved;
     },
     // Replaces all the progress, or nothing: when it cannot be saved, the current one stays.
-    async restore(next) {
-      await loadReviewBanks(next);
-      if (!saveState(next)) return false;
-      state = next;
+    restore(next) {
+      if (!store.replace(next)) return false;
       render();
+      refreshWhen(loadReviewBanks());
       return true;
     },
     // the notebook without questions that no longer exist
-    mistakes: () => askable(state.review, { generators: GENERATORS, bankIds: catalog.bankIds, banks }),
+    mistakes: () => askable(store.get().review, { generators: GENERATORS, bankIds: catalog.bankIds, banks }),
     today,
     navigate(hash) {
       if (location.hash === hash) showRoute();
@@ -135,8 +137,22 @@ async function start(catalog) {
   };
 
   // Whether a question still exists is known only with its bank. A bank that fails to load is no reason to stop.
-  const loadReviewBanks = (s) =>
-    Promise.allSettled(banksOf(s.review.map((item) => item.ref), catalog.bankIds).map((id) => ctx.loadBank(id)));
+  const loadReviewBanks = () =>
+    Promise.allSettled(banksOf(store.get().review.map((item) => item.ref), catalog.bankIds).map((id) => ctx.loadBank(id)));
+
+  // Only screens that count the mistakes are drawn again. They have nothing typed to lose.
+  function refresh() {
+    const route = parseRoute(location.hash);
+    if (route.name === "home" || route.name === "mistakes") render();
+    else updateNav(route);
+  }
+
+  function refreshWhen(loading) {
+    const before = store.replacements();
+    loading.then(() => {
+      if (store.replacements() === before) refresh();
+    });
+  }
 
   const updateNav = makeNav(ctx);
 
@@ -182,14 +198,17 @@ async function start(catalog) {
   // Left open overnight: the countdown, the plan and the badge must be today's.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || shownDay === ctx.today()) return;
-    const route = parseRoute(location.hash);
-    if (route.name === "home" || route.name === "mistakes") render();
-    else updateNav(route);
+    refresh();
   });
 
-  await loadReviewBanks(state);
+  updateNav(parseRoute(location.hash));
   placeNav();
-  render();
+  const loading = loadReviewBanks();
+  const loadedInTime = await settledWithin(loading, BANKS_WAIT);
+  // the menu works meanwhile, so a screen may be there already
+  if (shownView) refresh();
+  else render();
+  if (!loadedInTime) refreshWhen(loading);
 }
 
 try {

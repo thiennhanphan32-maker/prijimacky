@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadState, saveState } from "../js/store.js";
+import { createStore, loadState, saveState } from "../js/store.js";
 import { emptyState, recordAnswer } from "../js/lib/state.js";
 import { STORAGE_KEY } from "../js/config.js";
 
@@ -86,4 +86,53 @@ test("loadState starts clean when the browser blocks storage", () => {
 
 test("saveState returns false when the browser blocks storage", () => {
   withBlockedStorage(() => assert.equal(saveState(emptyState()), false));
+});
+
+const A = { ...emptyState(), mocks: [1] };
+const B = { ...emptyState(), mocks: [2] };
+
+test("createStore.set: keeps the new state even when saving fails, and says so", () => {
+  let ok = true;
+  const store = createStore(emptyState(), () => ok);
+  assert.equal(store.set(A), true);
+  ok = false;
+  assert.equal(store.set(B), false);
+  assert.equal(store.get(), B);
+});
+
+test("createStore.replace: saved first, then swapped, at once", () => {
+  const seen = [];
+  const store = createStore(A, (next) => {
+    seen.push([next, store.get()]);
+    return true;
+  });
+  assert.equal(store.replace(B), true);
+  assert.deepEqual(seen, [[B, A]]);
+  assert.equal(store.get(), B);
+});
+
+test("createStore.replace: a failed save changes nothing", () => {
+  const store = createStore(A, () => false);
+  assert.equal(store.replace(B), false);
+  assert.equal(store.get(), A);
+  assert.equal(store.replacements(), 0);
+});
+
+test("createStore.replace: newer progress saved after it is never overwritten", async () => {
+  const storage = fakeStorage();
+  const store = createStore(A, (next) => saveState(next, storage));
+  store.replace(B);
+  const C = { ...B, mocks: [3] };
+  store.set(C);
+  await Promise.resolve();
+  assert.equal(store.get(), C);
+  assert.equal(storage.data[STORAGE_KEY], JSON.stringify(C));
+});
+
+test("createStore.replacements counts only whole replacements", () => {
+  const store = createStore(A, () => true);
+  store.set(B);
+  assert.equal(store.replacements(), 0);
+  store.replace(A);
+  assert.equal(store.replacements(), 1);
 });

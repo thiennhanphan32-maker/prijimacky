@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartPoints, clockText, mockSeries, mockSummary, remainingSeconds, validatePoints } from "../js/lib/mocks.js";
+import { chartPoints, clockText, mockDay, mockSeries, mockSummary, remainingSeconds, validatePoints } from "../js/lib/mocks.js";
 
 const mock = (subject, day, points, testId = "t") => ({ testId, subject, points, day });
 
@@ -64,4 +64,9 @@ test("chartPoints: x by day across both subjects, y from 0 at the bottom to 50 a
 test("chartPoints: everything on one day is in the middle", () => {
   const mocks = [mock("ma", "2026-12-01", 10), mock("ma", "2026-12-01", 20)];
   assert.deepEqual(chartPoints(mocks, "ma", box), [{ x: 50, y: 40 }, { x: 50, y: 30 }]);
+});
+
+test("mockDay: the local day the timer started, also when it ends after midnight", () => {
+  assert.equal(mockDay(new Date(2026, 11, 5, 23, 40).toISOString()), "2026-12-05");
+  assert.equal(mockDay(new Date(2026, 11, 6, 0, 10).toISOString()), "2026-12-06");
 });

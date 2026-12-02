@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   STATE_VERSION, emptyState, migrate, recordAnswer, answersByTopic, statusesFrom, recentRefs,
   ensureTodayPlan, markBlockDone, setSettings, addMock, removeMock, startTimer, stopTimer,
-  addReport, clearReports,
+  addReport, clearReports, planMinutes,
 } from "../js/lib/state.js";
 
 const deepFreeze = (o) => {
@@ -62,7 +62,7 @@ test("ensureTodayPlan keeps same date without calling makePlan; replaces other d
   let calls = 0;
   const make = () => { calls++; return { blocks: [{ kind: "review", count: 3 }] }; };
   const s1 = ensureTodayPlan(deepFreeze(emptyState()), "2026-12-01", make);
-  assert.deepEqual(s1.today, { date: "2026-12-01", blocks: [{ kind: "review", count: 3 }], done: [] });
+  assert.deepEqual(s1.today, { date: "2026-12-01", blocks: [{ kind: "review", count: 3 }], done: [], minutes: 20 });
   assert.equal(calls, 1);
   const s2 = ensureTodayPlan(deepFreeze(s1), "2026-12-01", make);
   assert.equal(calls, 1);
@@ -205,4 +205,27 @@ test("migrate (R6c) reports", () => {
     full,
     { ref: "g:ma-a/2", topicId: "ma-a", prompt: "", given: "", expected: "", note: "", day: "" },
   ]);
+});
+
+test("planMinutes: the plan keeps the minutes it was made for", () => {
+  let s = ensureTodayPlan(setSettings(emptyState(), { minutes: 10 }), "2026-12-01", () => ({ blocks: [] }));
+  s = setSettings(s, { minutes: 40 });
+  assert.equal(planMinutes(s), 10);
+  assert.equal(planMinutes(markBlockDone(s, "2026-12-01", 0)), 10);
+  s = ensureTodayPlan(s, "2026-12-02", () => ({ blocks: [] }));
+  assert.equal(planMinutes(s), 40);
+});
+
+test("planMinutes: without a plan, or with a plan from before, the setting", () => {
+  const s = setSettings(emptyState(), { minutes: 40 });
+  assert.equal(planMinutes(s), 40);
+  assert.equal(planMinutes({ ...s, today: { date: "2026-12-01", blocks: [], done: [] } }), 40);
+});
+
+test("migrate keeps valid plan minutes and drops others, not the plan", () => {
+  const today = { date: "2026-12-01", blocks: [], done: [] };
+  assert.deepEqual(migrate({ ...emptyState(), today: { ...today, minutes: 10 } }).today, { ...today, minutes: 10 });
+  for (const minutes of [15, "20", null, undefined, {}]) {
+    assert.deepEqual(migrate({ ...emptyState(), today: { ...today, minutes } }).today, today);
+  }
 });
