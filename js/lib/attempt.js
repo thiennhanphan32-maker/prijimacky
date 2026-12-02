@@ -19,6 +19,8 @@ export function markBlocksDone(state, plan, indexes) {
 export function recordAttempt(state, { question, result, session, plan, today }) {
   if (result.unreadable) return state;
   const { ref, topicId } = question;
-  const next = recordAnswer(state, { ref, topicId, correct: result.correct }, today);
+  const { block } = session.items[session.index - 1];
+  const review = session.mode === "review" || plan?.blocks[block]?.kind === "review";
+  const next = recordAnswer(state, { ref, topicId, correct: result.correct, review }, today);
   return plan ? markBlocksDone(next, plan, finishedBlocks(session)) : next;
 }

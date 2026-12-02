@@ -22,9 +22,11 @@ const missingEntry = (req, topicId) => Math.max(1, ENTRY_QUESTIONS - answerCount
 
 // What is left of a plan block that was left in the middle. At least one question, so it is never done unasked.
 function remaining(req, { kind, topicId, count }) {
-  const today = req.state.answers.filter((a) => a.topicId === topicId && a.day === req.plan.date).length;
-  const left = kind === "entry" ? Math.min(count - today, missingEntry(req, topicId)) : count - today;
-  return Math.max(1, left);
+  const today = req.state.answers.filter((a) => a.topicId === topicId && a.day === req.plan.date);
+  const asked = today.filter((a) => !a.review).length;
+  const reviewed = today.length - asked; // repeated mistakes are no part of the block
+  const missing = ENTRY_QUESTIONS - (answerCount(req, topicId) - reviewed);
+  return Math.max(1, kind === "entry" ? Math.min(count - asked, missing) : count - asked);
 }
 
 const dueRefs = ({ state, today }) => dueItems(state.review, today).map((item) => item.ref);

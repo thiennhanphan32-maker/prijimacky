@@ -44,3 +44,15 @@ test("the last answer of a plan block finishes it, in that plan only", () => {
   assert.deepEqual(done({ ...plan, blocks: [{ kind: "review", count: 2 }] }), []);
   assert.equal(done(null), undefined);
 });
+
+test("answers of the notebook and of the plan's review block are marked, others are not", () => {
+  const blocks = [{ kind: "review", count: 1 }, plan.blocks[0]];
+  const record = (mode, block) => {
+    const tried = attempt(createSession([{ ref: question.ref, block }], mode), question, "2");
+    return recordAttempt(emptyState(), { ...tried, question, plan: mode === "plan" ? { ...plan, blocks } : null, today: DAY }).answers[0];
+  };
+  const answer = { ref: question.ref, topicId: "ma-fake", correct: true, day: DAY };
+  assert.deepEqual(record("review"), { ...answer, review: true });
+  assert.deepEqual(record("plan", 0), { ...answer, review: true });
+  for (const other of [record("plan", 1), record("practice"), record("entry")]) assert.deepEqual(other, answer);
+});

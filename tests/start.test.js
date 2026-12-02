@@ -146,3 +146,19 @@ test("plan: a resumed block is finished only when all its remaining questions ar
   s = answerCurrent(s, true);
   assert.deepEqual(finishedBlocks(s), [0]);
 });
+
+test("plan: answers from the notebook do not shorten a block", () => {
+  const reviewed = (state, n) => {
+    for (let i = 0; i < n; i++) state = recordAnswer(state, { ref: "g:ma-fake/1", topicId: "ma-fake", correct: true, review: true }, DAY);
+    return state;
+  };
+  const practice = { kind: "practice", topicId: "ma-fake", count: 4 };
+  assert.equal(resume(practice, reviewed(emptyState(), 3)), 4);
+  assert.equal(resume(practice, reviewed(answered(emptyState(), "g:ma-fake/1", "ma-fake", 1), 3)), 3);
+  const entry = { kind: "entry", topicId: "ma-fake", count: 3 };
+  assert.equal(resume(entry, reviewed(emptyState(), 2)), 3);
+  assert.equal(resume(entry, reviewed(answered(emptyState(), "g:ma-fake/1", "ma-fake", 1), 2)), 2);
+  // answered yesterday, whichever way: the topic needs one less
+  const yesterday = recordAnswer(emptyState(), { ref: "g:ma-fake/1", topicId: "ma-fake", correct: true, review: true }, "2027-01-09");
+  assert.equal(resume({ ...entry, count: 2 }, yesterday), 2);
+});

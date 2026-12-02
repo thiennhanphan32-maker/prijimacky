@@ -50,7 +50,7 @@ export function migrate(raw) {
   const base = emptyState();
   return {
     version: STATE_VERSION,
-    answers: raw.answers.filter(validAnswer).map((a) => ({ ...a })),
+    answers: raw.answers.filter(validAnswer).map(cleanAnswer),
     review: raw.review.filter(validReviewItem).map((it) => ({ ...it })),
     today: cleanToday(raw.today),
     settings: cleanSettings(base.settings, raw.settings),
@@ -65,6 +65,11 @@ const isDay = (v) => typeof v === "string" && DAY_RE.test(v);
 
 function validAnswer(a) {
   return isObj(a) && isStr(a.ref) && isStr(a.topicId) && typeof a.correct === "boolean" && isDay(a.day);
+}
+
+// answers saved by older versions have no mark
+function cleanAnswer({ review, ...answer }) {
+  return review === true ? { ...answer, review } : answer;
 }
 
 function validMock(m) {
@@ -90,10 +95,11 @@ function cleanTimer(t) {
   return { testId: t.testId, startedAt: t.startedAt };
 }
 
-export function recordAnswer(state, { ref, topicId, correct }, today) {
+// review: the answer is from the notebook of mistakes
+export function recordAnswer(state, { ref, topicId, correct, review = false }, today) {
   return {
     ...state,
-    answers: [...state.answers, { ref, topicId, correct, day: today }],
+    answers: [...state.answers, { ref, topicId, correct, day: today, ...(review && { review }) }],
     review: afterAnswer(state.review, { ref, topicId, correct }, today),
   };
 }

@@ -245,3 +245,13 @@ test("lastAnswered and idleDays: the last answer of each topic, a new topic wait
   assert.deepEqual([...idleDays(state, topics, "2027-01-11")], [["ma-a", 6], ["cj-a", 8], ["cj-b", 10]]);
   assert.equal(idleDays(emptyState(), topics, "2027-01-11").size, 0);
 });
+
+test("the mark of a notebook answer is optional, saved and cleaned", () => {
+  const answer = { ref: "g:ma-a/1", topicId: "ma-a", correct: true, day: "2027-01-01" };
+  const state = recordAnswer(emptyState(), { ...answer, review: true }, answer.day);
+  assert.deepEqual(state.answers, [{ ...answer, review: true }]);
+  assert.deepEqual(recordAnswer(emptyState(), { ...answer, review: false }, answer.day).answers, [answer]);
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(state))), state);
+  const raw = { ...emptyState(), answers: [answer, ...["yes", 1, null, false, {}].map((review) => ({ ...answer, review }))] };
+  assert.deepEqual(migrate(raw).answers, Array(6).fill(answer));
+});
