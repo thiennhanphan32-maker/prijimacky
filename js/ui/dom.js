@@ -1,8 +1,14 @@
 // Small DOM helpers. Data only ever becomes text nodes or attributes, never HTML.
 
 // props: style is an object (also --variables), onX is a function, true/false are boolean attributes.
-export function h(tag, props, ...children) {
-  const el = document.createElement(tag);
+export const h = (tag, props, ...children) => fill(document.createElement(tag), props, children);
+
+const SVG = "http://www.w3.org/2000/svg";
+
+// The same for SVG elements.
+export const svg = (tag, props, ...children) => fill(document.createElementNS(SVG, tag), props, children);
+
+function fill(el, props, children) {
   for (const [key, value] of Object.entries(props ?? {})) {
     if (value === null || value === undefined || value === false) continue;
     if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2).toLowerCase(), value);
@@ -16,18 +22,15 @@ export function h(tag, props, ...children) {
   return el;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-
 // The shapes are the <symbol id="i-…"> elements in index.html.
-export function icon(name) {
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", "icon");
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(SVG, "use");
-  use.setAttribute("href", `#i-${name}`);
-  svg.append(use);
-  return svg;
-}
+export const icon = (name) => svg("svg", { class: "icon", "aria-hidden": "true" }, svg("use", { href: `#i-${name}` }));
+
+// A link to another site. `about` is added for screen readers.
+export const externalLink = (href, text, about = "") =>
+  h("a", { class: "btn", href, target: "_blank", rel: "noopener" },
+    text,
+    icon("external"),
+    h("span", { class: "visually-hidden" }, about, " – otevře se v nové kartě"));
 
 // The live region is in index.html, so it is already there when the first message comes.
 export function toast(message, ms = 4500) {

@@ -1,13 +1,10 @@
-import { h, icon } from "../dom.js";
+import { externalLink, h, icon } from "../dom.js";
+import { SUBJECT_NAMES } from "../../config.js";
 import { answersByTopic, statusesFrom } from "../../lib/state.js";
-import { SUBJECT_NAMES, statusChip } from "./map.js";
+import { statusChip } from "./map.js";
 
-function cermatLink(ctx, subject) {
-  return h("a", { class: "btn", href: ctx.catalog.tests.listing[subject], target: "_blank", rel: "noopener" },
-    `Testy CERMAT (${SUBJECT_NAMES[subject].toLowerCase()})`,
-    icon("external"),
-    h("span", { class: "visually-hidden" }, " – otevře se v nové kartě"));
-}
+const cermatLink = (ctx, subject) =>
+  externalLink(ctx.catalog.tests.listing[subject], `Testy CERMAT (${SUBJECT_NAMES[subject].toLowerCase()})`);
 
 function actions(ctx, topic, status) {
   if (topic.paperOnly || !ctx.available.has(topic.id)) {

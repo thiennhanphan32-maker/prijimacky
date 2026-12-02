@@ -3,6 +3,7 @@ import { loadCatalog, bankLoader } from "./data.js";
 import { loadState, saveState } from "./store.js";
 import { GENERATORS } from "./generators/index.js";
 import { czPlural, todayString } from "./lib/dates.js";
+import { askable, banksOf } from "./lib/resolve.js";
 import { dueItems } from "./lib/review.js";
 import { parseRoute } from "./lib/routes.js";
 import { closeDialogs, h, icon, toast } from "./ui/dom.js";
@@ -10,9 +11,11 @@ import * as home from "./ui/views/home.js";
 import * as map from "./ui/views/map.js";
 import * as topic from "./ui/views/topic.js";
 import * as session from "./ui/views/session.js";
-import * as placeholder from "./ui/views/placeholder.js";
+import * as mistakes from "./ui/views/mistakes.js";
+import * as mock from "./ui/views/mock.js";
+import * as progress from "./ui/views/progress.js";
 
-const VIEWS = { home, map, topic, session };
+const VIEWS = { home, map, topic, session, mistakes, mock, progress };
 const LOAD_ERROR = "Web se nepodařilo načíst. Zkus stránku obnovit.";
 
 // screens: route names (or session modes) that belong to the item; the first is the item's own screen.
@@ -52,7 +55,7 @@ function makeNav(ctx) {
   nav.replaceChildren(...items.map((item) => item.link));
 
   return (route) => {
-    const due = dueItems(ctx.getState().review, ctx.today()).length;
+    const due = dueItems(ctx.mistakes(), ctx.today()).length;
     for (const { screens, link, badge } of items) {
       const at = screens.indexOf(route.mode ?? route.name);
       if (at < 0) link.removeAttribute("aria-current");
@@ -82,7 +85,7 @@ function focusHeading() {
   heading.focus({ preventScroll: true });
 }
 
-function start(catalog) {
+async function start(catalog) {
   const loaded = loadState();
   let state = loaded.state;
   if (loaded.recovered) toast("Uložený pokrok byl poškozený, začínáme znovu. Kopie zůstala v prohlížeči.");
@@ -108,6 +111,16 @@ function start(catalog) {
       // a view that saves while it is being drawn already draws the new state
       if (!rendering) render();
     },
+    // Replaces all the progress, or nothing: when it cannot be saved, the current one stays.
+    async restore(next) {
+      await loadReviewBanks(next);
+      if (!saveState(next)) return false;
+      state = next;
+      render();
+      return true;
+    },
+    // the notebook without questions that no longer exist
+    mistakes: () => askable(state.review, { generators: GENERATORS, bankIds: catalog.bankIds, banks }),
     today,
     navigate(hash) {
       if (location.hash === hash) showRoute();
@@ -121,13 +134,17 @@ function start(catalog) {
     toast,
   };
 
+  // Whether a question still exists is known only with its bank. A bank that fails to load is no reason to stop.
+  const loadReviewBanks = (s) =>
+    Promise.allSettled(banksOf(s.review.map((item) => item.ref), catalog.bankIds).map((id) => ctx.loadBank(id)));
+
   const updateNav = makeNav(ctx);
 
   function render() {
     const route = parseRoute(location.hash);
     const focused = main.contains(document.activeElement) ? document.activeElement : null;
     let view;
-    shownView = VIEWS[route.name] ?? placeholder;
+    shownView = VIEWS[route.name];
     rendering = true;
     try {
       view = shownView.render(ctx, route);
@@ -166,16 +183,17 @@ function start(catalog) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || shownDay === ctx.today()) return;
     const route = parseRoute(location.hash);
-    if (route.name === "home") render();
+    if (route.name === "home" || route.name === "mistakes") render();
     else updateNav(route);
   });
 
+  await loadReviewBanks(state);
   placeNav();
   render();
 }
 
 try {
-  start(await loadCatalog());
+  await start(await loadCatalog());
 } catch (err) {
   console.error(err);
   main.replaceChildren(errorView());

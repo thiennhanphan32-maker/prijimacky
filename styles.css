@@ -276,7 +276,8 @@ main {
   touch-action: manipulation;
 }
 
-.row:active { background: var(--surface-2); }
+li.row { border-radius: 0; }
+a.row:active { background: var(--surface-2); }
 .row:focus-visible { outline-offset: -4px; }
 .row-name { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .row .icon { width: 18px; height: 18px; color: var(--muted); }
@@ -448,6 +449,61 @@ main {
 /* After checking, "Další" stays in reach under a long solution. */
 .stick { position: sticky; bottom: -32px; margin-bottom: -32px; padding: 12px 0; background: var(--bg); }
 
+/* Mock exams */
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-row .btn { flex: 1 1 140px; gap: 6px; padding: 10px 6px; }
+.test { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.view .test-name { color: var(--text); font-weight: 600; }
+.row-sub { display: block; color: var(--muted); font-size: .875rem; }
+.view .clock { color: var(--text); font-size: clamp(4rem, 22vw, 7rem); line-height: 1.1; text-align: center; }
+.view .time-over { color: var(--partial); font-weight: 600; text-align: center; }
+.form { display: flex; flex-direction: column; gap: 16px; color: var(--text-2); }
+.input.short { max-width: 160px; }
+.view .error { color: var(--weak); font-weight: 600; }
+
+.chart-ma { --line: var(--ma); }
+.chart-cj { --line: var(--cj); }
+.chart { width: 100%; max-width: 560px; height: auto; overflow: visible; }
+.chart-grid { stroke: var(--border); }
+.chart-label { fill: var(--muted); font-size: 12px; }
+.chart-line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+.chart-cj .chart-line { stroke-dasharray: 6 4; }
+.chart-mark { fill: var(--line); stroke: var(--surface); stroke-width: 1; }
+.legends { display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
+.legend { display: flex; align-items: center; gap: 10px; }
+.legend-mark { flex: none; width: 24px; height: 12px; }
+
+/* Progress */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings { display: flex; flex-direction: column; gap: 20px; }
+.settings h2 { margin-bottom: 0; }
+.fieldset { min-width: 0; margin: 0; padding: 0; border: 0; color: var(--text-2); }
+.fieldset legend { margin-bottom: 8px; padding: 0; }
+.radios { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+
+.radio {
+  display: flex;
+  flex: 1 1 120px;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.radio input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.radio:has(:checked) { border-color: var(--focus); color: var(--text); }
+.radio:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.radio input:focus-visible { outline: none; }
+.card > .error { margin-top: 12px; }
+.reports-text { margin-top: 12px; resize: vertical; }
+
 /* Toasts and dialogs */
 .toasts {
   position: fixed;
@@ -538,7 +594,7 @@ body:has(.stick) .toasts { margin-bottom: 72px; }
 @media (hover: hover) and (pointer: fine) {
   .tab:hover { color: var(--text); }
   .option:hover:enabled, .key:hover { border-color: var(--focus); }
-  .row:hover { background: var(--surface-2); }
+  a.row:hover { background: var(--surface-2); }
   .btn:hover { border-color: var(--focus); }
   .back:hover { text-decoration: underline; }
 }

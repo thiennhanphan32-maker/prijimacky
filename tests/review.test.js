@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { afterAnswer, dueItems } from "../js/lib/review.js";
+import { afterAnswer, dueItems, upcomingDays } from "../js/lib/review.js";
 
 const A = { ref: "g:t/1", topicId: "t" };
 const item = (due, streak, ref = A.ref) => ({ ref, topicId: "t", due, streak });
@@ -40,4 +40,25 @@ test("dueItems filters and sorts by due then ref", () => {
   const frozen = Object.freeze(q.slice());
   assert.deepEqual(dueItems(frozen, "2026-12-02").map((i) => i.ref), ["m", "b", "z"]);
   assert.equal(frozen.length, 4);
+});
+
+test("R14c: a correct answer before the due day changes nothing", () => {
+  for (const streak of [0, 1, 2]) {
+    const queue = [item("2026-12-05", streak)];
+    assert.deepEqual(afterAnswer(queue, { ...A, correct: true }, "2026-12-04"), queue);
+  }
+});
+
+test("R14c: a wrong answer before the due day still resets", () => {
+  assert.deepEqual(afterAnswer([item("2026-12-12", 2)], { ...A, correct: false }, "2026-12-06"), [item("2026-12-07", 0)]);
+});
+
+test("R14c: a late correct answer advances from the day it was given", () => {
+  assert.deepEqual(afterAnswer([item("2026-12-02", 0)], { ...A, correct: true }, "2026-12-09"), [item("2026-12-12", 1)]);
+});
+
+test("upcomingDays: later days with counts, sorted, without today and overdue", () => {
+  const q = [item("2026-12-05", 1, "a"), item("2026-12-02", 0, "b"), item("2026-12-03", 0, "c"), item("2026-12-05", 0, "d"), item("2026-12-01", 0, "e")];
+  assert.deepEqual(upcomingDays(q, "2026-12-02"), [{ day: "2026-12-03", count: 1 }, { day: "2026-12-05", count: 2 }]);
+  assert.deepEqual(upcomingDays([], "2026-12-02"), []);
 });

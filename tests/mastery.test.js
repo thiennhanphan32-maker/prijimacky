@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { topicStatus, STATUS_LABELS, masteryPercent } from "../js/lib/mastery.js";
+import { topicStatus, STATUS_LABELS, masteryPercent, statusCounts } from "../js/lib/mastery.js";
 
 const r = (...xs) => xs.map((x) => x === 1);
 
@@ -46,4 +46,10 @@ test("masteryPercent ignores paper-only topics", () => {
 test("masteryPercent edge cases", () => {
   assert.equal(masteryPercent([], new Map()), 0);
   assert.equal(masteryPercent([{ id: "a", subject: "ma" }], new Map()), 0);
+});
+
+test("statusCounts: topics per status, paper-only apart", () => {
+  const topics = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d", paperOnly: true }, { id: "e" }];
+  const statuses = new Map([["a", "strong"], ["b", "weak"], ["c", "strong"], ["d", "untested"]]);
+  assert.deepEqual(statusCounts(topics, statuses), { strong: 2, partial: 0, weak: 1, untested: 1, paperOnly: 1 });
 });

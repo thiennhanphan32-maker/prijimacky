@@ -1,5 +1,6 @@
 export const EXAM_DATE = "2027-04-12";
 export const EXAM_MINUTES = { ma: 70, cj: 60 };
+export const SUBJECT_NAMES = { ma: "Matematika", cj: "Čeština" };
 export const MAX_POINTS = 50;
 export const STORAGE_KEY = "prijimacky:state";
 

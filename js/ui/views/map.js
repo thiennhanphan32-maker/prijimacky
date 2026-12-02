@@ -1,8 +1,7 @@
 import { h, icon } from "../dom.js";
+import { SUBJECT_NAMES } from "../../config.js";
 import { STATUS_LABELS, masteryPercent } from "../../lib/mastery.js";
 import { statusesFrom } from "../../lib/state.js";
-
-export const SUBJECT_NAMES = { ma: "Matematika", cj: "Čeština" };
 
 export function statusChip(ctx, topic, status) {
   let kind = status;

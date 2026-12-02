@@ -37,3 +37,8 @@ export function countdown(today, examDate = EXAM_DATE) {
   else text = "už proběhly";
   return { days, text };
 }
+
+export function formatDay(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  return `${d}. ${m}. ${y}`;
+}

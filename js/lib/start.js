@@ -5,7 +5,7 @@
 import { ENTRY_QUESTIONS, ENTRY_TOPICS_PER_SITTING, PRACTICE_QUESTIONS, REVIEW_SESSION_MAX } from "../config.js";
 import { nextEntryTopics } from "./plan.js";
 import { parseRef } from "./refs.js";
-import { pickRefs, resolveQuestion } from "./resolve.js";
+import { banksOf, pickRefs, resolveQuestion } from "./resolve.js";
 import { dueItems } from "./review.js";
 import { planItems } from "./session.js";
 import { answersByTopic, recentRefs, statusesFrom } from "./state.js";
@@ -45,7 +45,7 @@ const openBlocks = ({ blocks, done }) => blocks.filter((_, i) => !done.includes(
 
 // The banks to load before buildItems can work.
 export function banksNeeded(req) {
-  const dueTopics = () => dueRefs(req).map((ref) => parseRef(ref)).filter((p) => p?.source === "b").map((p) => p.topicId);
+  const dueTopics = () => banksOf(dueRefs(req), req.bankIds);
   let topics = [];
   if (req.mode === "practice") topics = [req.topicId];
   else if (req.mode === "entry") topics = entryTopics(req).map((t) => t.topicId);

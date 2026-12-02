@@ -5,7 +5,7 @@ import { buildDailyPlan } from "../../lib/plan.js";
 import { dueItems } from "../../lib/review.js";
 import { answersByTopic, ensureTodayPlan, statusesFrom } from "../../lib/state.js";
 
-const tasks = (n) => `${n} ${czPlural(n, ["úloha", "úlohy", "úloh"])}`;
+export const tasks = (n) => `${n} ${czPlural(n, ["úloha", "úlohy", "úloh"])}`;
 
 // Makes today's plan once a day and saves it. The plan session needs it too.
 export function todayPlan(ctx) {
@@ -18,7 +18,7 @@ export function todayPlan(ctx) {
       statuses: statusesFrom(state, topics),
       answerCounts: new Map([...answersByTopic(state)].map(([id, results]) => [id, results.length])),
       available: ctx.available,
-      dueCount: dueItems(state.review, today).length,
+      dueCount: dueItems(ctx.mistakes(), today).length,
       minutes: state.settings.minutes,
     }));
   if (next !== state) ctx.setState(next);

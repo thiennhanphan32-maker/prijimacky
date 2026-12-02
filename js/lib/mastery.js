@@ -29,3 +29,9 @@ export function masteryPercent(topics, statuses) {
   for (const t of counted) sum += POINTS[statuses.get(t.id) ?? "untested"] ?? 0;
   return Math.round((sum * 100) / counted.length);
 }
+
+export function statusCounts(topics, statuses) {
+  const counts = { strong: 0, partial: 0, weak: 0, untested: 0, paperOnly: 0 };
+  for (const t of topics) counts[t.paperOnly ? "paperOnly" : statuses.get(t.id) ?? "untested"]++;
+  return counts;
+}
