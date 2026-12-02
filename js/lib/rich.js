@@ -7,7 +7,7 @@ const superscript = (n) =>
     .replace("-", MINUS)
     .replace(/\d/g, (c) => SUPERSCRIPT[Number(c)]);
 
-const numberText = (n) => String(n).replace("-", MINUS);
+export const numberText = (n) => String(n).replace("-", MINUS);
 const isRich = (x) => Array.isArray(x);
 const hasFrac = (rich) => rich.some((s) => s !== null && typeof s === "object" && "frac" in s);
 
@@ -30,6 +30,22 @@ export function richToText(rich, fills) {
     } else if ("gap" in seg) out += fills && fills[seg.gap] !== undefined ? fills[seg.gap] : "_";
   }
   return out;
+}
+
+// How a screen reader should read a fraction or a root.
+export function richToSpeech(rich, fills) {
+  const part = (p) => {
+    if (!isRich(p)) return numberText(p);
+    const text = richToSpeech(p, fills);
+    return /\s/.test(text) ? `(${text})` : text;
+  };
+  return rich
+    .map((seg) => {
+      if (typeof seg === "object" && "frac" in seg) return `${part(seg.frac[0])} lomeno ${part(seg.frac[1])}`;
+      if (typeof seg === "object" && "sqrt" in seg) return `odmocnina z ${part(seg.sqrt)}`;
+      return richToText([seg], fills);
+    })
+    .join("");
 }
 
 function validatePart(part, where, errors, nonZero = false) {

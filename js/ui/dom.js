@@ -36,6 +36,11 @@ export function toast(message, ms = 4500) {
   setTimeout(() => el.remove(), ms);
 }
 
+// Says a message to screen readers. The live region is in index.html and survives every redraw.
+export function announce(message) {
+  document.getElementById("live").textContent = message;
+}
+
 let dialogs = 0;
 
 // Shows a modal dialog; build(finish) makes its content. Escape or leaving the screen resolves with `cancelled`.

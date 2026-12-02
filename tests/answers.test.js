@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseNumber, checkAnswer } from "../js/lib/answers.js";
+import { parseNumber, checkAnswer, givenText } from "../js/lib/answers.js";
 
 const M = "−";
 const EN = "–";
@@ -111,9 +111,9 @@ test("checkAnswer expected text per ruling R1", () => {
 
 test("checkAnswer number with unit", () => {
   const q = numQ({ n: 250, d: 1 }, "any", "Kč");
-  assert.deepEqual(checkAnswer(q, "250 Kč"), { correct: true, expected: "250 Kč" });
+  assert.deepEqual(checkAnswer(q, "250 Kč"), { correct: true, expected: "250\u00A0Kč" });
   assert.equal(checkAnswer(q, "250").correct, true);
-  assert.equal(checkAnswer(numQ({ n: 15, d: 1 }, "any", "%"), "15 %").expected, "15 %");
+  assert.equal(checkAnswer(numQ({ n: 15, d: 1 }, "any", "%"), "15 %").expected, "15\u00A0%");
 });
 
 test("checkAnswer unreadable input hints", () => {
@@ -170,4 +170,12 @@ test("parseNumber: real mixed numbers vs thousands before a slash", () => {
   assert.equal(r.isFraction, true);
   assert.deepEqual(parseNumber(`1${S}200/3`).raw, { n: 1200, d: 3 });
   assert.deepEqual(parseNumber(`${M}1 200/3`).raw, { n: -1200, d: 3 });
+});
+
+test("givenText writes what the student answered as plain text", () => {
+  assert.equal(givenText(numQ({ n: 1, d: 2 }, "any"), " 0,5 "), "0,5");
+  assert.equal(givenText({ kind: "choice", choices: [["a"], [{ pow: ["x", 2] }]], correct: 0 }, 1), "x²");
+  assert.equal(givenText({ kind: "statements", truth: [true, false], statements: [["a"], ["b"]] }, [true, false]), "A, N");
+  const letter = { kind: "letter", prompt: ["b", { gap: 0 }, "k"], gaps: [{ options: ["í", "ý"], correct: "ý" }] };
+  assert.equal(givenText(letter, ["í"]), "bík");
 });

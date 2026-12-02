@@ -60,7 +60,7 @@ export function parseNumber(text, { unit } = {}) {
 
 function expectedNumber(answer) {
   const text = answer.form === "any" ? formatNumber(answer.value) : formatFraction(answer.value);
-  return answer.unit ? `${text} ${answer.unit}` : text;
+  return answer.unit ? `${text}\u00A0${answer.unit}` : text;
 }
 
 function checkNumber(q, response) {
@@ -84,12 +84,14 @@ function checkChoice(q, response) {
   return { correct: response === q.correct, expected: richToText(q.choices[q.correct]) };
 }
 
+const truthText = (truth) => truth.map((t) => (t ? "A" : "N")).join(", ");
+
 function checkStatements(q, response) {
   const given = Array.isArray(response) ? response : [];
   const details = q.truth.map((t, i) => given[i] === t);
   return {
     correct: details.every(Boolean),
-    expected: q.truth.map((t) => (t ? "A" : "N")).join(", "),
+    expected: truthText(q.truth),
     details,
   };
 }
@@ -111,5 +113,16 @@ export function checkAnswer(question, response) {
     case "statements": return checkStatements(question, response);
     case "letter": return checkLetter(question, response);
     default: throw new RangeError(`checkAnswer: unknown kind ${question.kind}`);
+  }
+}
+
+// What the student answered, as plain text (for a reported question).
+export function givenText(question, response) {
+  switch (question.kind) {
+    case "number": return String(response ?? "").trim();
+    case "choice": return richToText(question.choices[response] ?? []);
+    case "statements": return truthText(response);
+    case "letter": return richToText(question.prompt, response);
+    default: throw new RangeError(`givenText: unknown kind ${question.kind}`);
   }
 }

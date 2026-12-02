@@ -9,9 +9,10 @@ import { closeDialogs, h, icon, toast } from "./ui/dom.js";
 import * as home from "./ui/views/home.js";
 import * as map from "./ui/views/map.js";
 import * as topic from "./ui/views/topic.js";
+import * as session from "./ui/views/session.js";
 import * as placeholder from "./ui/views/placeholder.js";
 
-const VIEWS = { home, map, topic };
+const VIEWS = { home, map, topic, session };
 const LOAD_ERROR = "Web se nepodařilo načíst. Zkus stránku obnovit.";
 
 // screens: route names (or session modes) that belong to the item; the first is the item's own screen.
@@ -88,6 +89,11 @@ function start(catalog) {
 
   let rendering = false;
   let shownDay = null;
+  let shownView = null;
+
+  // How many screens of this app are behind the current one in the history. A reload keeps the number.
+  let depth = history.state?.depth ?? 0;
+  history.replaceState({ depth }, "");
 
   const banks = new Map();
   const ctx = {
@@ -107,6 +113,11 @@ function start(catalog) {
       if (location.hash === hash) showRoute();
       else location.hash = hash;
     },
+    back(fallback) {
+      if (depth > 0) history.back();
+      else ctx.navigate(fallback);
+    },
+    redraw: () => render(),
     toast,
   };
 
@@ -116,9 +127,10 @@ function start(catalog) {
     const route = parseRoute(location.hash);
     const focused = main.contains(document.activeElement) ? document.activeElement : null;
     let view;
+    shownView = VIEWS[route.name] ?? placeholder;
     rendering = true;
     try {
-      view = (VIEWS[route.name] ?? placeholder).render(ctx, route);
+      view = shownView.render(ctx, route);
     } catch (err) {
       console.error(err);
       view = errorView();
@@ -139,12 +151,17 @@ function start(catalog) {
 
   function showRoute() {
     closeDialogs();
+    shownView?.leave?.();
     render();
     main.scrollTop = 0;
     focusHeading();
   }
 
-  addEventListener("hashchange", showRoute);
+  addEventListener("hashchange", () => {
+    depth = history.state?.depth ?? depth + 1;
+    history.replaceState({ depth }, "");
+    showRoute();
+  });
   // Left open overnight: the countdown, the plan and the badge must be today's.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || shownDay === ctx.today()) return;

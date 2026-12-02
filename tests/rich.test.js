@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { richToText, validateRich } from "../js/lib/rich.js";
+import { richToText, richToSpeech, validateRich } from "../js/lib/rich.js";
 
 const good = [
   ["Vypočítej ", { frac: [3, 4] }, " + 1"],
@@ -62,4 +62,13 @@ test("richToText: a Rich part with a space is wrapped in parentheses", () => {
   assert.equal(richToText([{ frac: [3, 4] }]), "3/4");
   assert.equal(richToText([{ frac: [["3"], ["4"]] }]), "3/4");
   assert.equal(richToText([{ frac: [[{ frac: [1, 2] }], 3] }]), "(1/2)/3");
+});
+
+test("richToSpeech reads fractions and roots as words", () => {
+  assert.equal(richToSpeech([{ frac: [3, 4] }]), "3 lomeno 4");
+  assert.equal(richToSpeech([{ frac: [-3, 4] }]), "−3 lomeno 4");
+  assert.equal(richToSpeech([{ frac: [[{ frac: [1, 2] }], [{ frac: [3, 4] }]] }]), "(1 lomeno 2) lomeno (3 lomeno 4)");
+  assert.equal(richToSpeech([{ frac: [["x + 1"], 2] }]), "(x + 1) lomeno 2");
+  assert.equal(richToSpeech([{ sqrt: 49 }]), "odmocnina z 49");
+  assert.equal(richToSpeech(["b", { gap: 0 }, "k"], ["ý"]), "býk");
 });
