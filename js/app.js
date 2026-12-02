@@ -217,3 +217,8 @@ try {
   console.error(err);
   main.replaceChildren(errorView());
 }
+
+// Keep the app's files on the device so it opens without internet. A failure only means no offline use.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
