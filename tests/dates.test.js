@@ -35,7 +35,9 @@ test("countdown", () => {
   assert.equal(countdown("2027-04-10").text, "za 2 dny");
   assert.equal(countdown("2027-04-11").text, "zítra");
   assert.equal(countdown("2027-04-12").text, "dnes");
-  assert.equal(countdown("2027-04-13").text, "už proběhly");
+  assert.deepEqual(countdown("2027-04-13"), { days: -1, text: "2. termín je dnes" });
+  assert.equal(countdown("2027-04-14").text, "už proběhly");
+  assert.equal(countdown("2027-04-04", "2027-04-03", "2027-04-05").text, "už proběhly");
   assert.equal(countdown("2027-04-01", "2027-04-03").text, "za 2 dny");
 });
 

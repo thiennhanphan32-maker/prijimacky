@@ -1,4 +1,4 @@
-import { EXAM_DATE } from "../config.js";
+import { EXAM_DATE, SECOND_EXAM_DATE } from "../config.js";
 
 const DAY_MS = 86400000;
 
@@ -28,12 +28,13 @@ export function czPlural(n, [one, few, many]) {
   return many;
 }
 
-export function countdown(today, examDate = EXAM_DATE) {
+export function countdown(today, examDate = EXAM_DATE, secondDate = SECOND_EXAM_DATE) {
   const days = daysBetween(today, examDate);
   let text;
   if (days > 1) text = `za ${days} ${czPlural(days, ["den", "dny", "dní"])}`;
   else if (days === 1) text = "zítra";
   else if (days === 0) text = "dnes";
+  else if (today === secondDate) text = "2. termín je dnes";
   else text = "už proběhly";
   return { days, text };
 }
