@@ -627,6 +627,7 @@ main:has(.fb) { scroll-padding-bottom: 0; }
   max-height: 62dvh;
   margin: auto calc(-1 * var(--right)) 0 calc(-1 * var(--left));
   border-radius: 24px 24px 0 0;
+  overflow: clip;
   background: var(--raise);
 }
 
