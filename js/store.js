@@ -13,12 +13,7 @@ export function loadState(storage) {
   }
   if (text === null || text === undefined) return { state: emptyState(), recovered: false };
 
-  let state = null;
-  try {
-    state = migrate(JSON.parse(text));
-  } catch {
-    state = null;
-  }
+  const state = parseState(text);
   if (state) return { state, recovered: false };
 
   try {
@@ -41,14 +36,72 @@ export function saveState(state, storage) {
   }
 }
 
-// Holds the current state. Both changes save at once, so nothing can come between.
-export function createStore(state, save = saveState) {
+function readText(storage) {
+  try {
+    storage ??= localStorage;
+    return storage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseState(text) {
+  try {
+    return migrate(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+function keepBroken(text, storage) {
+  try {
+    storage ??= localStorage;
+    storage.setItem(`prijimacky:corrupt:${Date.now()}`, text);
+  } catch {
+    // storage full: nothing more we can do
+  }
+}
+
+// Holds the current state. Another open copy of the app (a tab, the installed app) saves to the same place,
+// so every change goes on top of what is saved now. Changes save at once, so nothing can come between.
+export function createStore(state, storage) {
   let replacements = 0;
+  let known = JSON.stringify(state); // the stored text this copy has already seen
+  let unsaved = []; // changes that could not be saved
+
+  // Takes over what another copy saved. Removed or broken text is no progress, so the one in memory stays.
+  function sync() {
+    const text = readText(storage);
+    if (text === null || text === known) return false;
+    known = text;
+    const stored = parseState(text);
+    if (!stored) {
+      keepBroken(text, storage);
+      return false;
+    }
+    state = unsaved.reduce((s, change) => change(s), stored);
+    replacements++;
+    return true;
+  }
+
+  function save(next) {
+    if (!saveState(next, storage)) return false;
+    known = JSON.stringify(next);
+    unsaved = [];
+    return true;
+  }
+
   return {
     get: () => state,
-    // A change of the progress. It counts even when it could not be saved; the result says whether it was.
-    set(next) {
+    sync,
+    // A change of the progress: a pure function, state => new state.
+    // It counts even when it could not be saved; the result says whether it was.
+    set(change) {
+      sync();
+      const next = change(state);
+      if (next === state && unsaved.length === 0) return true;
       state = next;
+      unsaved.push(change);
       return save(next);
     },
     // Other progress instead of this one. All or nothing: when it cannot be saved, the current one stays.
@@ -58,6 +111,7 @@ export function createStore(state, save = saveState) {
       replacements++;
       return true;
     },
+    // How many times the whole progress became another one, here or in another copy.
     replacements: () => replacements,
   };
 }

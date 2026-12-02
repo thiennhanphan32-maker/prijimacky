@@ -8,12 +8,11 @@ export const tasks = (n) => `${n} ${czPlural(n, ["úloha", "úlohy", "úloh"])}`
 
 // Makes today's plan once a day and saves it. The plan session needs it too.
 export function todayPlan(ctx) {
-  const state = ctx.getState();
-  const next = withTodayPlan(state, {
-    today: ctx.today(), topics: ctx.catalog.index.topics, available: ctx.available, mistakes: ctx.mistakes(),
+  const withPlan = (state) => withTodayPlan(state, {
+    today: ctx.today(), topics: ctx.catalog.index.topics, available: ctx.available, mistakes: ctx.mistakes(state.review),
   });
-  if (next !== state) ctx.setState(next);
-  return next.today;
+  if (withPlan(ctx.getState()) !== ctx.getState()) ctx.setState(withPlan);
+  return ctx.getState().today;
 }
 
 function blockLabel(ctx, block) {

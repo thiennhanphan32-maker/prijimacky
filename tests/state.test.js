@@ -108,14 +108,21 @@ test("addMock / removeMock", () => {
   assert.equal(addMock(s0, { ...m, points: 50 }).mocks.length, 1);
   assert.equal(addMock(s0, { ...m, points: 0 }).mocks.length, 1);
   deepFreeze(s1);
-  assert.deepEqual(removeMock(s1, 0).mocks, []);
+  assert.deepEqual(removeMock(s1, m).mocks, []);
+  // found by what it says, also in a state that was read again; one of two same results stays
+  const two = deepFreeze(structuredClone(addMock(addMock(s1, { ...m, points: 12 }), m)));
+  assert.deepEqual(removeMock(two, m).mocks.map((x) => x.points), [12, m.points]);
+  assert.equal(removeMock(two, { ...m, points: 49 }), two);
+  assert.equal(stopTimer(startTimer(s1, "t1", new Date(0)), "1970-01-01T00:00:00.000Z").timer, null);
+  const other = startTimer(s1, "t1", new Date(5));
+  assert.equal(stopTimer(other, "1970-01-01T00:00:00.000Z"), other);
 });
 
 test("timer start/stop", () => {
   const s0 = deepFreeze(emptyState());
   const s1 = startTimer(s0, "t1", new Date("2026-11-28T10:00:00Z"));
   assert.deepEqual(s1.timer, { testId: "t1", startedAt: "2026-11-28T10:00:00.000Z" });
-  assert.equal(stopTimer(deepFreeze(s1)).timer, null);
+  assert.equal(stopTimer(deepFreeze(s1), s1.timer.startedAt).timer, null);
 });
 
 test("reports add / clear", () => {

@@ -38,7 +38,7 @@ function minutesField(ctx) {
     h("div", { class: "radios" }, MINUTES.map((minutes) => h("label", { class: "radio" },
       h("input", {
         type: "radio", name: "minutes", id: `minutes-${minutes}`, value: minutes, checked: state.settings.minutes === minutes,
-        onchange: () => ctx.setState(setSettings(ctx.getState(), { minutes })),
+        onchange: () => ctx.setState((state) => setSettings(state, { minutes })),
       }),
       `${minutes} minut`))),
     state.today?.date === ctx.today() && h("p", { class: "muted" }, "Dnešní plán zůstane, nová délka platí od zítřka."));
@@ -68,7 +68,7 @@ function goalForm(ctx) {
     const patch = { targetSchool: school.value, targetPoints: value };
     ui.goal = null;
     ui.goalError = null;
-    if (ctx.setState(setSettings(ctx.getState(), patch))) ctx.toast("Uloženo.");
+    if (ctx.setState((state) => setSettings(state, patch))) ctx.toast("Uloženo.");
   };
   return h("form", { class: "form", novalidate: true, onsubmit },
     h("label", { class: "field" }, "Cílová škola", school),
@@ -160,7 +160,7 @@ async function deleteReports(ctx) {
   });
   if (!sure) return;
   ui.showReports = false;
-  ctx.setState(clearReports(ctx.getState()));
+  ctx.setState(clearReports);
 }
 
 function reportsCard(ctx) {

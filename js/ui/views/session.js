@@ -64,7 +64,7 @@ async function prepare(r) {
     nextQuestion(r);
     if (items.length === 0) r.status = "empty";
     const empty = plan ? emptyBlocks(plan, items) : [];
-    if (empty.length > 0) ctx.setState(markBlocksDone(ctx.getState(), plan, empty));
+    if (empty.length > 0) ctx.setState((state) => markBlocksDone(state, plan, empty));
     else ctx.redraw();
     focusStart(r);
   } catch (err) {
@@ -103,7 +103,8 @@ function check(r) {
   Object.assign(r, tried);
   r.checkedAt = performance.now();
   r.solutionOpen = !r.result.correct;
-  ctx.setState(recordAttempt(ctx.getState(), { ...tried, question, plan: r.plan, today: ctx.today() }));
+  const today = ctx.today();
+  ctx.setState((state) => recordAttempt(state, { ...tried, question, plan: r.plan, today }));
 
   document.getElementById("session-primary")?.focus({ preventScroll: true });
   const feedback = document.getElementById("session-feedback");
@@ -134,7 +135,7 @@ async function report(r) {
   const { ctx, question, response, result } = r;
   const note = await promptDialog({ title: "V úloze je chyba", label: "Co je špatně? (nepovinné)", maxLength: 300 });
   if (note === null || run !== r) return;
-  ctx.setState(addReport(ctx.getState(), {
+  const reported = {
     ref: question.ref,
     topicId: question.topicId,
     prompt: richToText(question.prompt),
@@ -142,7 +143,8 @@ async function report(r) {
     expected: expectedText(question, result),
     note,
     day: ctx.today(),
-  }));
+  };
+  ctx.setState((state) => addReport(state, reported));
   ctx.toast("Díky, uloženo do seznamu nahlášených úloh.");
 }
 

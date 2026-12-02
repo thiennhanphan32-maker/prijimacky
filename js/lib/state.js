@@ -158,15 +158,20 @@ export function addMock(state, { testId, subject, points, day }) {
   return { ...state, mocks: [...state.mocks, { testId, subject, points, day }] };
 }
 
-export function removeMock(state, index) {
-  return { ...state, mocks: state.mocks.filter((_, i) => i !== index) };
+// The state may have been read again meanwhile, so the result is found by what it says.
+export function removeMock(state, mock) {
+  const index = state.mocks.findIndex((m) =>
+    m.testId === mock.testId && m.subject === mock.subject && m.points === mock.points && m.day === mock.day);
+  return index < 0 ? state : { ...state, mocks: state.mocks.filter((_, i) => i !== index) };
 }
 
 export function startTimer(state, testId, now) {
   return { ...state, timer: { testId, startedAt: now.toISOString() } };
 }
 
-export function stopTimer(state) {
+// Stops the timer started at `startedAt`, so it never stops another one.
+export function stopTimer(state, startedAt) {
+  if (state.timer?.startedAt !== startedAt) return state;
   return { ...state, timer: null };
 }
 

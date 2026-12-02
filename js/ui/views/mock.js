@@ -15,7 +15,10 @@ let ticking = null;
 export function render(ctx) {
   const { timer } = ctx.getState();
   const test = timer && testById(ctx, timer.testId);
-  if (!test) return listScreen(ctx);
+  if (!test) {
+    form = null; // another open copy of the app may have ended the test
+    return listScreen(ctx);
+  }
   return form ? pointsScreen(ctx, test) : timerScreen(ctx, test);
 }
 
@@ -88,7 +91,8 @@ function timerScreen(ctx, test) {
 
 function begin(ctx, test) {
   form = null;
-  ctx.setState(startTimer(ctx.getState(), test.id, new Date()));
+  const now = new Date();
+  ctx.setState((state) => startTimer(state, test.id, now));
   show();
 }
 
@@ -135,18 +139,19 @@ function savePoints(ctx, test, text) {
     return;
   }
   form = null;
-  const state = ctx.getState();
-  const result = { testId: test.id, subject: test.subject, points, day: mockDay(state.timer.startedAt) };
-  const saved = ctx.setState(stopTimer(addMock(state, result)));
+  const { startedAt } = ctx.getState().timer;
+  const result = { testId: test.id, subject: test.subject, points, day: mockDay(startedAt) };
+  const saved = ctx.setState((state) => stopTimer(addMock(state, result), startedAt));
   show();
   if (saved) ctx.toast(`Uloženo: ${pointsText(points)}.`);
 }
 
 async function discard(ctx) {
+  const { startedAt } = ctx.getState().timer;
   const sure = await confirmDialog({ title: "Ukončit test", text: "Ukončit test bez zapsání bodů?", yes: "Ukončit", no: "Zrušit" });
   if (!sure) return;
   form = null;
-  ctx.setState(stopTimer(ctx.getState()));
+  ctx.setState((state) => stopTimer(state, startedAt));
   show();
 }
 
@@ -212,8 +217,7 @@ function resultRow(ctx, mock) {
       title: "Smazat výsledek", text: `${name}, ${pointsText(mock.points)}. Opravdu smazat?`, yes: "Smazat", no: "Zrušit",
     });
     if (!sure) return;
-    const index = ctx.getState().mocks.indexOf(mock);
-    if (index >= 0) ctx.setState(removeMock(ctx.getState(), index));
+    ctx.setState((state) => removeMock(state, mock));
   };
   return h("li", { class: "row" },
     h("span", { class: "row-name" }, `${name}: ${pointsText(mock.points)}`, h("span", { class: "row-sub" }, formatDay(mock.day))),

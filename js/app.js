@@ -1,5 +1,6 @@
 // Boot: load data and progress, then show the screen the address asks for.
 import { loadCatalog, bankLoader } from "./data.js";
+import { STORAGE_KEY } from "./config.js";
 import { createStore, loadState } from "./store.js";
 import { GENERATORS } from "./generators/index.js";
 import { czPlural, todayString } from "./lib/dates.js";
@@ -107,11 +108,15 @@ async function start(catalog) {
     banks,
     loadBank: bankLoader(banks),
     getState: store.get,
-    setState(next) {
-      const saved = store.set(next);
+    // A change of the progress: a pure function, state => new state. Another open copy may have changed the state
+    // meanwhile, so the change must not use a state read before.
+    setState(change) {
+      const before = store.replacements();
+      const saved = store.set(change);
       if (!saved) toast("Pokrok se nepodařilo uložit.");
       // a view that saves while it is being drawn already draws the new state
       if (!rendering) render();
+      if (store.replacements() !== before) refreshWhen(loadReviewBanks());
       return saved;
     },
     // Replaces all the progress, or nothing: when it cannot be saved, the current one stays.
@@ -122,7 +127,7 @@ async function start(catalog) {
       return true;
     },
     // the notebook without questions that no longer exist
-    mistakes: () => askable(store.get().review, { generators: GENERATORS, bankIds: catalog.bankIds, banks }),
+    mistakes: (review = store.get().review) => askable(review, { generators: GENERATORS, bankIds: catalog.bankIds, banks }),
     today,
     navigate(hash) {
       if (location.hash === hash) showRoute();
@@ -152,6 +157,15 @@ async function start(catalog) {
     loading.then(() => {
       if (store.replacements() === before) refresh();
     });
+  }
+
+  // Takes over what another open copy of the app saved. A running session keeps its question and what is typed.
+  function syncCopies() {
+    if (!store.sync()) return;
+    // before the first screen there is nothing to draw
+    if (shownView && shownView !== session) render();
+    else updateNav(parseRoute(location.hash));
+    refreshWhen(loadReviewBanks());
   }
 
   const updateNav = makeNav(ctx);
@@ -195,10 +209,14 @@ async function start(catalog) {
     history.replaceState({ depth }, "");
     showRoute();
   });
+  addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) syncCopies();
+  });
   // Left open overnight: the countdown, the plan and the badge must be today's.
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden || shownDay === ctx.today()) return;
-    refresh();
+    if (document.hidden) return;
+    syncCopies();
+    if (shownDay !== ctx.today()) refresh();
   });
 
   updateNav(parseRoute(location.hash));
