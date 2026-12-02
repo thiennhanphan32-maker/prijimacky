@@ -5,6 +5,7 @@
 // Elements have fixed ids, so the app can give the focus back after a redraw.
 import { h } from "./dom.js";
 import { renderRich } from "./rich.js";
+import { TRUTH_WORDS } from "../lib/answers.js";
 import { ERASE, KEYS, eraseText, insertText } from "../lib/keypad.js";
 
 const MAX_LENGTH = 30;
@@ -34,11 +35,11 @@ function numberInput(question, { onChange, value = "" }) {
   const { form, unit } = question.answer;
   const touch = matchMedia("(pointer: coarse)").matches;
   const hint = form === "lowest" && h("p", { id: "answer-hint", class: "muted" }, "Zlomek piš jako 3/4.");
-  const described = [unit && "answer-unit", hint && "answer-hint"].filter(Boolean).join(" ");
+  const described = ["session-prompt", unit && "answer-unit", hint && "answer-hint"].filter(Boolean).join(" ");
   const field = h("input", {
     id: "answer", type: "text", class: "input answer-field", maxlength: String(MAX_LENGTH), inputmode: touch && "none",
     autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "done",
-    "aria-describedby": described || null, oninput: onChange,
+    "aria-describedby": described, oninput: onChange,
   });
   field.value = value;
   const keys = touch ? keypad(field, onChange) : null;
@@ -76,6 +77,7 @@ function choiceInput(question, { onChange, value }) {
     onChange();
   }
   const onkeydown = (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
@@ -145,8 +147,8 @@ const statementsInput = (question, options) => groupsInput(question.statements.m
   id: `statement-${i}`,
   label: renderRich(statement),
   options: [
-    { id: `statement-${i}-yes`, value: true, text: "Platí" },
-    { id: `statement-${i}-no`, value: false, text: "Neplatí" },
+    { id: `statement-${i}-yes`, value: true, text: TRUTH_WORDS.true },
+    { id: `statement-${i}-no`, value: false, text: TRUTH_WORDS.false },
   ],
   correct: question.truth[i],
 })), options);

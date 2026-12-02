@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseNumber, checkAnswer, givenText } from "../js/lib/answers.js";
+import { parseNumber, checkAnswer, givenText, expectedText, feedbackSpeech } from "../js/lib/answers.js";
 
 const M = "−";
 const EN = "–";
@@ -175,7 +175,29 @@ test("parseNumber: real mixed numbers vs thousands before a slash", () => {
 test("givenText writes what the student answered as plain text", () => {
   assert.equal(givenText(numQ({ n: 1, d: 2 }, "any"), " 0,5 "), "0,5");
   assert.equal(givenText({ kind: "choice", choices: [["a"], [{ pow: ["x", 2] }]], correct: 0 }, 1), "x²");
-  assert.equal(givenText({ kind: "statements", truth: [true, false], statements: [["a"], ["b"]] }, [true, false]), "A, N");
+  assert.equal(givenText({ kind: "statements", truth: [true, false], statements: [["a"], ["b"]] }, [true, false]), "Platí, Neplatí");
   const letter = { kind: "letter", prompt: ["b", { gap: 0 }, "k"], gaps: [{ options: ["í", "ý"], correct: "ý" }] };
   assert.equal(givenText(letter, ["í"]), "bík");
+});
+
+test("expectedText uses the words of the buttons for statements", () => {
+  const q = { kind: "statements", statements: [["a"], ["b"], ["c"]], truth: [false, false, true] };
+  const result = checkAnswer(q, [true, false, true]);
+  assert.equal(result.expected, "N, N, A");
+  assert.equal(expectedText(q, result), "Neplatí, Neplatí, Platí");
+  const number = numQ({ n: 1, d: 2 }, "any");
+  assert.equal(expectedText(number, checkAnswer(number, "1")), "0,5");
+});
+
+test("feedbackSpeech: sentences end with a full stop and choices are read as words", () => {
+  const say = (q, response) => feedbackSpeech(q, checkAnswer(q, response));
+  assert.equal(say(numQ({ n: 3, d: 4 }, "lowest"), "6/8"),
+    "Tohle není správně. Správná odpověď: 3/4. Hodnota sedí, ale zlomek ještě zkrať.");
+  assert.equal(say(numQ({ n: 2, d: 1 }, "any"), "2"), "Správně! Správná odpověď: 2.");
+  assert.equal(say({ kind: "choice", choices: [[{ frac: [1, 2] }], ["2"]], correct: 0 }, 1),
+    "Tohle není správně. Správná odpověď: 1 lomeno 2.");
+  assert.equal(say({ kind: "letter", prompt: ["B", { gap: 0 }, "k."], gaps: [{ options: ["í", "ý"], correct: "ý" }] }, ["ý"]),
+    "Správně! Správná odpověď: Býk.");
+  assert.equal(say({ kind: "statements", statements: [["a"], ["b"]], truth: [true, false] }, [true, false]),
+    "Správně! Správná odpověď: Platí, Neplatí.");
 });

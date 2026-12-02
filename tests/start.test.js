@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { banksNeeded, buildItems, emptyMessage, emptyBlocks } from "../js/lib/start.js";
 import { createRng } from "../js/lib/rng.js";
 import { emptyState, recordAnswer } from "../js/lib/state.js";
+import { answerCurrent, createSession, finishedBlocks } from "../js/lib/session.js";
 import { fakeBank, fakeGenerators } from "./helpers/fakes.js";
 
 const DAY = "2027-01-10";
@@ -108,4 +109,40 @@ test("emptyBlocks: unfinished blocks that have nothing to ask", () => {
   const items = buildItems(req({ mode: "plan", plan }));
   assert.deepEqual(emptyBlocks(plan, items), [0, 2]);
   assert.deepEqual(emptyBlocks({ ...plan, done: [0, 2] }, items), []);
+});
+
+const resume = (block, state) =>
+  buildItems(req({ mode: "plan", state, plan: { date: DAY, blocks: [block], done: [] } })).length;
+
+test("plan: an interrupted practice block asks only what is left, and at least one", () => {
+  const block = { kind: "practice", topicId: "ma-fake", count: 4 };
+  const after = (n) => resume(block, answered(emptyState(), "g:ma-fake/1", "ma-fake", n));
+  assert.deepEqual([0, 1, 3, 4, 9].map(after), [4, 3, 1, 1, 1]);
+});
+
+test("plan: answers from other days or topics do not shorten a practice block", () => {
+  const block = { kind: "practice", topicId: "ma-fake", count: 4 };
+  let state = answered(emptyState(), "b:cj-fake/ab-001", "cj-fake", 3);
+  state = recordAnswer(state, { ref: "g:ma-fake/1", topicId: "ma-fake", correct: true }, "2027-01-09");
+  assert.equal(resume(block, state), 4);
+});
+
+test("plan: a cut entry block asks only the rest of the block", () => {
+  const block = { kind: "entry", topicId: "ma-fake", count: 2 };
+  const after = (n) => resume(block, answered(emptyState(), "g:ma-fake/1", "ma-fake", n));
+  assert.deepEqual([0, 1, 2].map(after), [2, 1, 1]);
+  // one answer from yesterday: two are missing, and the whole block is still to do
+  const yesterday = recordAnswer(emptyState(), { ref: "g:ma-fake/1", topicId: "ma-fake", correct: true }, "2027-01-09");
+  assert.equal(resume(block, yesterday), 2);
+});
+
+test("plan: a resumed block is finished only when all its remaining questions are answered", () => {
+  const block = { kind: "practice", topicId: "ma-fake", count: 4 };
+  const plan = { date: DAY, blocks: [block], done: [] };
+  const items = buildItems(req({ mode: "plan", plan, state: answered(emptyState(), "g:ma-fake/1", "ma-fake", 2) }));
+  assert.deepEqual(emptyBlocks(plan, items), []);
+  let s = answerCurrent(createSession(items, "plan"), true);
+  assert.deepEqual(finishedBlocks(s), []);
+  s = answerCurrent(s, true);
+  assert.deepEqual(finishedBlocks(s), [0]);
 });

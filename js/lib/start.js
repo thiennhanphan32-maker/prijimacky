@@ -20,6 +20,13 @@ const canAsk = ({ index, available }, topicId) => {
 const answerCount = ({ state }, topicId) => answersByTopic(state).get(topicId)?.length ?? 0;
 const missingEntry = (req, topicId) => Math.max(1, ENTRY_QUESTIONS - answerCount(req, topicId));
 
+// What is left of a plan block that was left in the middle. At least one question, so it is never done unasked.
+function remaining(req, { kind, topicId, count }) {
+  const today = req.state.answers.filter((a) => a.topicId === topicId && a.day === req.plan.date).length;
+  const left = kind === "entry" ? Math.min(count - today, missingEntry(req, topicId)) : count - today;
+  return Math.max(1, left);
+}
+
 const dueRefs = ({ state, today }) => dueItems(state.review, today).map((item) => item.ref);
 
 function entryTopics(req) {
@@ -68,7 +75,7 @@ export function buildItems(req) {
     case "plan": {
       const due = openBlocks(req.plan).some((block) => block.kind === "review") ? dueRefs(req).filter(exists) : [];
       const pick = (topicId, count, kind) =>
-        pickTopic(req, topicId, kind === "entry" ? Math.min(count, missingEntry(req, topicId)) : count, due);
+        pickTopic(req, topicId, remaining(req, { kind, topicId, count }), due);
       return planItems(req.plan.blocks, req.plan.done, { dueRefs: due, pick });
     }
     default: return [];

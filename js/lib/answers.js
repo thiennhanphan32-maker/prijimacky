@@ -1,6 +1,6 @@
 import { frac, equals } from "./fraction.js";
 import { formatNumber, formatFraction } from "./format.js";
-import { richToText } from "./rich.js";
+import { richToSpeech, richToText } from "./rich.js";
 
 const GROUPED = /^(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d+))?$/;
 const FRACTION = /^(-?)(\d+)\/(\d+)$/;
@@ -84,14 +84,12 @@ function checkChoice(q, response) {
   return { correct: response === q.correct, expected: richToText(q.choices[q.correct]) };
 }
 
-const truthText = (truth) => truth.map((t) => (t ? "A" : "N")).join(", ");
-
 function checkStatements(q, response) {
   const given = Array.isArray(response) ? response : [];
   const details = q.truth.map((t, i) => given[i] === t);
   return {
     correct: details.every(Boolean),
-    expected: truthText(q.truth),
+    expected: q.truth.map((t) => (t ? "A" : "N")).join(", "),
     details,
   };
 }
@@ -114,6 +112,24 @@ export function checkAnswer(question, response) {
     case "letter": return checkLetter(question, response);
     default: throw new RangeError(`checkAnswer: unknown kind ${question.kind}`);
   }
+}
+
+// The words on the buttons of a statements question.
+export const TRUTH_WORDS = { true: "Platí", false: "Neplatí" };
+
+const truthText = (truth) => truth.map((t) => TRUTH_WORDS[t]).join(", ");
+
+// The right answer as the student sees it.
+export const expectedText = (question, result) =>
+  question.kind === "statements" ? truthText(question.truth) : result.expected;
+
+export const verdictText = (result) => (result.correct ? "Správně!" : "Tohle není správně.");
+
+// The whole feedback for a screen reader.
+export function feedbackSpeech(question, result) {
+  const expected = question.kind === "choice" ? richToSpeech(question.choices[question.correct]) : expectedText(question, result);
+  const stop = /[.!?]$/.test(expected) ? "" : ".";
+  return [verdictText(result), `Správná odpověď: ${expected}${stop}`, result.hint].filter(Boolean).join(" ");
 }
 
 // What the student answered, as plain text (for a reported question).

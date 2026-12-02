@@ -3,7 +3,7 @@ import { announce, h, promptDialog } from "../dom.js";
 import { createInput } from "../inputs.js";
 import { renderRich } from "../rich.js";
 import { GENERATORS } from "../../generators/index.js";
-import { checkAnswer, givenText } from "../../lib/answers.js";
+import { checkAnswer, expectedText, feedbackSpeech, givenText, verdictText } from "../../lib/answers.js";
 import { resolveQuestion } from "../../lib/resolve.js";
 import { richToText } from "../../lib/rich.js";
 import { createRng, randomSeed } from "../../lib/rng.js";
@@ -112,7 +112,7 @@ function check(r) {
   document.getElementById("session-primary")?.focus({ preventScroll: true });
   const feedback = document.getElementById("session-feedback");
   feedback?.scrollIntoView({ block: "nearest" });
-  announce(feedbackTexts(r).join(" "));
+  announce(feedbackSpeech(question, r.result));
 }
 
 function next(r) {
@@ -132,7 +132,7 @@ async function report(r) {
     topicId: question.topicId,
     prompt: richToText(question.prompt),
     given: givenText(question, response),
-    expected: result.expected,
+    expected: expectedText(question, result),
     note,
     day: ctx.today(),
   }));
@@ -162,19 +162,13 @@ function back(r) {
 
 const homeLink = (primary) => h("a", { class: primary ? "btn btn-primary" : "btn", href: "#dnes" }, "Zpět na Dnes");
 
-function feedbackTexts(r) {
-  const { correct, expected, hint } = r.result;
-  return [correct ? "Správně!" : "Tohle není správně.", `Správná odpověď: ${expected}`, hint].filter(Boolean);
-}
-
 function feedback(r) {
   const { question, result } = r;
-  const [verdict] = feedbackTexts(r);
   // choices can have fractions and powers, so they are drawn, not written
-  const expected = question.kind === "choice" ? renderRich(question.choices[question.correct]) : result.expected;
+  const expected = question.kind === "choice" ? renderRich(question.choices[question.correct]) : expectedText(question, result);
   // screen readers get this text from the live region (announce), which a redraw does not replace
   return h("div", { id: "session-feedback", class: result.correct ? "feedback feedback-right" : "feedback feedback-wrong" },
-    h("p", { class: "verdict" }, h("span", { "aria-hidden": "true" }, result.correct ? "✓ " : "✗ "), verdict),
+    h("p", { class: "verdict" }, h("span", { "aria-hidden": "true" }, result.correct ? "✓ " : "✗ "), verdictText(result)),
     h("p", { class: "rich" }, "Správná odpověď: ", h("strong", null, expected)),
     result.hint && h("p", null, result.hint));
 }
