@@ -1,26 +1,17 @@
 import { h } from "../dom.js";
 import { countdown, czPlural } from "../../lib/dates.js";
 import { masteryPercent } from "../../lib/mastery.js";
-import { buildDailyPlan } from "../../lib/plan.js";
-import { dueItems } from "../../lib/review.js";
-import { answersByTopic, ensureTodayPlan, planMinutes, statusesFrom } from "../../lib/state.js";
+import { planMinutes, statusesFrom } from "../../lib/state.js";
+import { withTodayPlan } from "../../lib/today.js";
 
 export const tasks = (n) => `${n} ${czPlural(n, ["úloha", "úlohy", "úloh"])}`;
 
 // Makes today's plan once a day and saves it. The plan session needs it too.
 export function todayPlan(ctx) {
   const state = ctx.getState();
-  const today = ctx.today();
-  const { topics } = ctx.catalog.index;
-  const next = ensureTodayPlan(state, today, () =>
-    buildDailyPlan({
-      topics,
-      statuses: statusesFrom(state, topics),
-      answerCounts: new Map([...answersByTopic(state)].map(([id, results]) => [id, results.length])),
-      available: ctx.available,
-      dueCount: dueItems(ctx.mistakes(), today).length,
-      minutes: state.settings.minutes,
-    }));
+  const next = withTodayPlan(state, {
+    today: ctx.today(), topics: ctx.catalog.index.topics, available: ctx.available, mistakes: ctx.mistakes(),
+  });
   if (next !== state) ctx.setState(next);
   return next.today;
 }

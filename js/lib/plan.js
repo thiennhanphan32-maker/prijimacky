@@ -1,56 +1,73 @@
 // Daily plan: what to practise today, and which untested topics to try next.
 import { PLAN_BUDGET, PLAN_BLOCK_QUESTIONS, ENTRY_QUESTIONS } from "../config.js";
 
-const RANK = { weak: 0, untested: 1, partial: 2 };
+// A strong topic fills the rest of the plan. An overdue one, whatever its status, comes first.
+const RANK = { overdue: -1, weak: 0, untested: 1, partial: 2, strong: 3 };
+
+// A topic is overdue when nothing was asked from it for this many days per topic in the plan.
+// Twice the number of topics keeps at least half of the plan for the weakest ones.
+const OVERDUE_DAYS_PER_TOPIC = 2;
 
 function entryCount(answerCounts, topicId) {
   return Math.max(1, ENTRY_QUESTIONS - (answerCounts.get(topicId) ?? 0));
 }
 
-// Alternates between subjects, starting with the subject of the first candidate.
-function interleave(candidates) {
-  if (candidates.length === 0) return [];
+const byPriority = (a, b) => a.rank - b.rank || a.last - b.last || a.order - b.order;
+
+// Alternates between subjects. Starts with the subject of the first candidate, or with another one than `after`.
+function interleave(candidates, after) {
+  const sorted = [...candidates].sort(byPriority);
   const queues = new Map();
-  for (const c of candidates) {
+  for (const c of sorted) {
     if (!queues.has(c.subject)) queues.set(c.subject, []);
     queues.get(c.subject).push(c);
   }
-  for (const q of queues.values()) q.sort((a, b) => a.rank - b.rank || a.order - b.order);
-  const best = candidates.reduce((a, b) => (b.rank - a.rank || b.order - a.order) < 0 ? b : a);
-  const subjects = [best.subject, ...[...queues.keys()].filter((s) => s !== best.subject)];
+  const subjects = [...queues.keys()];
   const out = [];
-  let turn = 0;
-  while (out.length < candidates.length) {
-    for (let i = 0; i < subjects.length; i++) {
-      const q = queues.get(subjects[(turn + i) % subjects.length]);
-      if (q.length) {
-        out.push(q.shift());
-        turn = (turn + i + 1) % subjects.length;
-        break;
-      }
-    }
+  let turn = after === subjects[0] ? 1 : 0;
+  while (out.length < sorted.length) {
+    const q = queues.get(subjects[turn % subjects.length]);
+    if (q.length) out.push(q.shift());
+    turn++;
   }
   return out;
 }
 
-export function buildDailyPlan({ topics, statuses, answerCounts, available, dueCount, minutes }) {
+function reviewCount(dueCount, budget) {
+  const share = dueCount > budget ? Math.floor(budget * 0.75) : Math.ceil(budget / 2);
+  return Math.min(dueCount, share);
+}
+
+// lastAnswered: topic id -> position of its last answer. Equally weak topics take turns by it.
+// idleDays: topic id -> days since its last answer.
+export function buildDailyPlan({
+  topics, statuses, answerCounts, lastAnswered = new Map(), idleDays = new Map(), available, dueCount, minutes,
+}) {
   const budget = PLAN_BUDGET[minutes] ?? 12;
-  let review = dueCount > 0 ? Math.min(dueCount, Math.ceil(budget / 2)) : 0;
+  let review = reviewCount(dueCount, budget);
   let left = budget - review;
 
-  const open = [];
-  const strong = [];
-  topics.forEach((t, order) => {
-    if (t.paperOnly || !available.has(t.id)) return;
+  const usable = topics.filter((t) => !t.paperOnly && available.has(t.id));
+  const overdueAfter = usable.length * OVERDUE_DAYS_PER_TOPIC;
+  const candidates = usable.map((t, order) => {
     const status = statuses.get(t.id) ?? "untested";
-    const base = { topicId: t.id, subject: t.subject, order };
-    if (status === "strong") strong.push({ ...base, rank: 3, kind: "practice", count: PLAN_BLOCK_QUESTIONS });
-    else if (status === "untested") open.push({ ...base, rank: RANK.untested, kind: "entry", count: entryCount(answerCounts, t.id) });
-    else open.push({ ...base, rank: RANK[status], kind: "practice", count: PLAN_BLOCK_QUESTIONS });
+    const overdue = (idleDays.get(t.id) ?? 0) >= overdueAfter;
+    return {
+      topicId: t.id,
+      subject: t.subject,
+      order,
+      last: lastAnswered.get(t.id) ?? -1,
+      rank: overdue ? RANK.overdue : RANK[status],
+      ...(status === "untested"
+        ? { kind: "entry", count: entryCount(answerCounts, t.id) }
+        : { kind: "practice", count: PLAN_BLOCK_QUESTIONS }),
+    };
   });
 
+  const first = interleave(candidates.filter((c) => c.rank < RANK.strong));
+  const filler = interleave(candidates.filter((c) => c.rank === RANK.strong), first.at(-1)?.subject);
   const blocks = [];
-  for (const c of [...interleave(open), ...interleave(strong)]) {
+  for (const c of [...first, ...filler]) {
     if (left <= 0) break;
     const count = Math.min(c.count, left);
     blocks.push({ kind: c.kind, topicId: c.topicId, subject: c.subject, count });

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildDailyPlan, nextEntryTopics } from "../js/lib/plan.js";
+import { TOPICS, longestGap, simulate } from "./helpers/simulate.js";
 
 const T = [
   { id: "ma-a", subject: "ma" },
@@ -29,7 +30,7 @@ test("B: review first, last block cut", () => {
     statuses: m({ "ma-a": "strong", "ma-b": "weak", "cj-a": "partial", "cj-b": "weak" }),
     answerCounts: new Map(), available: new Set(ALL), dueCount: 10, minutes: 10,
   });
-  assert.deepEqual(plan.blocks, [{ kind: "review", count: 3 }, blk("practice", "ma-b", 3)]);
+  assert.deepEqual(plan.blocks, [{ kind: "review", count: 4 }, blk("practice", "ma-b", 2)]);
   assert.equal(plan.total, 6);
 });
 
@@ -95,4 +96,68 @@ test("nextEntryTopics honours max and floors count at 1", () => {
     topics: T, statuses: untestedAll(), available: new Set(ALL), answerCounts: m({ "ma-a": 7 }), max: 2,
   });
   assert.deepEqual(out, [{ topicId: "ma-a", count: 1 }, { topicId: "ma-b", count: 3 }]);
+});
+
+const planOf = (extra) =>
+  buildDailyPlan({ topics: T, answerCounts: new Map(), available: new Set(ALL), dueCount: 0, minutes: 20, ...extra });
+const topicsOf = ({ blocks }) => blocks.filter((b) => b.topicId).map((b) => b.topicId);
+const allAre = (status) => m({ "ma-a": status, "ma-b": status, "cj-a": status, "cj-b": status });
+
+test("equally weak topics: the one answered least recently first, never answered before all", () => {
+  for (const status of ["weak", "partial", "strong"]) {
+    const statuses = allAre(status);
+    const lastAnswered = m({ "ma-a": 9, "ma-b": 4, "cj-a": 8, "cj-b": 2 });
+    assert.deepEqual(topicsOf(planOf({ statuses, lastAnswered, minutes: 40 })), ["cj-b", "ma-b", "cj-a", "ma-a"], status);
+  }
+  const lastAnswered = m({ "ma-a": 0, "cj-a": 1, "cj-b": 2 });
+  assert.equal(topicsOf(planOf({ statuses: allAre("partial"), lastAnswered }))[0], "ma-b");
+  // a weaker topic still goes first
+  const statuses = m({ "ma-a": "partial", "ma-b": "weak", "cj-a": "partial", "cj-b": "strong" });
+  assert.equal(topicsOf(planOf({ statuses, lastAnswered: m({ "ma-a": 0, "ma-b": 9, "cj-a": 1 }) }))[0], "ma-b");
+});
+
+test("the strong topics continue the alternation of the weaker ones", () => {
+  const statuses = m({ "ma-a": "weak", "ma-b": "strong", "cj-a": "strong", "cj-b": "strong" });
+  assert.deepEqual(topicsOf(planOf({ statuses, minutes: 40 })), ["ma-a", "cj-a", "ma-b", "cj-b"]);
+  const two = m({ "ma-a": "weak", "ma-b": "strong", "cj-a": "weak", "cj-b": "strong" });
+  assert.deepEqual(topicsOf(planOf({ statuses: two, minutes: 40 })), ["ma-a", "cj-a", "ma-b", "cj-b"]);
+});
+
+test("a topic that waited too long goes first, even a strong one", () => {
+  const statuses = m({ "ma-a": "weak", "ma-b": "weak", "cj-a": "weak", "cj-b": "strong" });
+  // four topics in the plan: overdue after 8 days
+  const first = (days) => topicsOf(planOf({ statuses, idleDays: m({ "cj-b": days }) }))[0];
+  assert.equal(first(7), "ma-a");
+  assert.equal(first(8), "cj-b");
+});
+
+test("review takes half of the plan, and three quarters when more is due than the whole plan", () => {
+  const review = (dueCount, minutes) => planOf({ statuses: allAre("weak"), dueCount, minutes }).blocks[0].count;
+  assert.deepEqual([4, 6, 7, 12, 13, 50].map((n) => review(n, 20)), [4, 6, 6, 6, 9, 9]);
+  assert.deepEqual([6, 7].map((n) => review(n, 10)), [3, 4]);
+  assert.deepEqual([24, 25].map((n) => review(n, 40)), [12, 18]);
+  assert.equal(planOf({ statuses: allAre("weak"), dueCount: 50 }).total, 12);
+});
+
+// 131 days from 2 December 2026 to the exam. Two weeks and a bit is the most a topic may be away.
+test("every topic keeps coming back, whatever the student knows", () => {
+  const days = 131;
+  for (const minutes of [10, 20, 40]) {
+    for (const accuracy of [0.5, 0.7, 0.95]) {
+      for (const seed of [1, 2, 3]) {
+        const { asked } = simulate({ days, accuracy, minutes, seed });
+        for (const id of TOPICS) {
+          const gap = longestGap(asked.get(id), days);
+          assert.ok(gap <= 16, `${id}: ${gap} days without a question (${minutes} min, ${accuracy}, seed ${seed})`);
+        }
+      }
+    }
+  }
+});
+
+test("one topic known well and one not at all keep coming back too", () => {
+  for (const good of TOPICS) {
+    const { asked } = simulate({ days: 131, accuracy: (id) => (id === good ? 1 : 0.1), seed: 7 });
+    for (const id of TOPICS) assert.ok(longestGap(asked.get(id), 131) <= 18, `${id}, good ${good}: ${longestGap(asked.get(id), 131)}`);
+  }
 });

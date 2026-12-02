@@ -1,4 +1,5 @@
 // App state: shape, migration and pure updates. Every function returns a new state.
+import { daysBetween } from "./dates.js";
 import { afterAnswer } from "./review.js";
 import { topicStatus } from "./mastery.js";
 
@@ -104,6 +105,18 @@ export function answersByTopic(state) {
     map.get(a.topicId).push(a.correct);
   }
   return map;
+}
+
+// Where in the answers each topic was answered last. A topic that was never answered is not there.
+export function lastAnswered(state) {
+  return new Map(state.answers.map((a, i) => [a.topicId, i]));
+}
+
+// How many days ago each topic was answered last. A topic that was never answered waits since the first answer of all.
+export function idleDays(state, topics, today) {
+  if (state.answers.length === 0) return new Map();
+  const days = new Map(state.answers.map((a) => [a.topicId, a.day]));
+  return new Map(topics.map((t) => [t.id, daysBetween(days.get(t.id) ?? state.answers[0].day, today)]));
 }
 
 export function statusesFrom(state, topics) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   STATE_VERSION, emptyState, migrate, recordAnswer, answersByTopic, statusesFrom, recentRefs,
   ensureTodayPlan, markBlockDone, setSettings, addMock, removeMock, startTimer, stopTimer,
-  addReport, clearReports, planMinutes,
+  addReport, clearReports, planMinutes, lastAnswered, idleDays,
 } from "../js/lib/state.js";
 
 const deepFreeze = (o) => {
@@ -228,4 +228,13 @@ test("migrate keeps valid plan minutes and drops others, not the plan", () => {
   for (const minutes of [15, "20", null, undefined, {}]) {
     assert.deepEqual(migrate({ ...emptyState(), today: { ...today, minutes } }).today, today);
   }
+});
+
+test("lastAnswered and idleDays: the last answer of each topic, a new topic waits since the first answer of all", () => {
+  const at = (state, topicId, day) => recordAnswer(state, { ref: `g:${topicId}/1`, topicId, correct: true }, day);
+  const state = at(at(at(emptyState(), "ma-a", "2027-01-01"), "cj-a", "2027-01-03"), "ma-a", "2027-01-05");
+  assert.deepEqual([...lastAnswered(state)], [["ma-a", 2], ["cj-a", 1]]);
+  const topics = [{ id: "ma-a" }, { id: "cj-a" }, { id: "cj-b" }];
+  assert.deepEqual([...idleDays(state, topics, "2027-01-11")], [["ma-a", 6], ["cj-a", 8], ["cj-b", 10]]);
+  assert.equal(idleDays(emptyState(), topics, "2027-01-11").size, 0);
 });
