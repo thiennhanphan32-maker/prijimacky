@@ -5,7 +5,7 @@
   --press: #2a3548;
   --text: #f2f4f8;
   --text-2: #bcc5d4;
-  --muted: #8c97aa;
+  --muted: #98a3b5;
   --city: #1f3fb4;
   --city-hover: #2b52dd;
   --city-press: #1c399f;
@@ -15,7 +15,7 @@
   --good: #7fd6a4;
   --bad: #ff8f8f;
   --line: rgb(190 212 255 / .12);
-  --control: #56637a;
+  --control: #5f6c84;
   --track: #26324a;
   --raise-2: #1e2940;
 
@@ -269,7 +269,7 @@ main:has(> .home) { padding: 0; background: var(--space); }
 
 .planet-stage {
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -278,7 +278,7 @@ main:has(> .home) { padding: 0; background: var(--space); }
 .planet-stage:active { cursor: grabbing; }
 .planet-stage:focus-visible { outline-offset: -6px; border-radius: 20px; }
 .planet-canvas { display: block; width: 100%; height: 100%; }
-.planet-globe { opacity: 0; transition: opacity 250ms var(--out); }
+.planet-globe { opacity: 0; }
 .planet[data-globe="webgl"] .planet-globe { opacity: 1; }
 
 .city-label {
@@ -402,7 +402,7 @@ main:has(> .home) { padding: 0; background: var(--space); }
 }
 
 li.row { border-radius: 0; }
-a.row:active { background: var(--press); }
+a.row:active, .city-label:active { background: var(--press); }
 .row:focus-visible { outline-offset: -4px; }
 .row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row-sub { display: block; color: var(--text-2); font-size: .875rem; }
@@ -472,15 +472,16 @@ a.row:active { background: var(--press); }
 .gap-filled { color: var(--rim); font-weight: 700; }
 
 /* Practice */
-main:has(> .session) { padding-bottom: 0; }
-.session { gap: 16px; min-height: 100%; }
+main:has(> .session) { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 0; }
+
+/* clip: a sheet that slides in from under the edge must not make more to scroll */
+.session { gap: 16px; min-height: 100%; padding-top: 8px; overflow: visible clip; }
 
 .session-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
-  margin-top: -8px;
 }
 
 .session-top h1 { grid-column: 1 / -1; color: var(--rim); font: 500 1rem/1.4 var(--font); letter-spacing: 0; }
@@ -607,6 +608,16 @@ main:has(> .session) { padding-bottom: 0; }
 }
 
 .session-go { margin-top: auto; padding: 4px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--ground); }
+
+/* the keypad already reaches to the button: nothing may be covered */
+.session:has(.keypad) .session-go { position: static; }
+
+/* What gets the focus or is scrolled to must not end under a bar. The bars themselves must not scroll the page. */
+main:has(> .home) { scroll-padding-bottom: 96px; }
+main:has(> .session) { scroll-padding: 16px 0 88px; }
+main:has(.fb) { scroll-padding-bottom: 0; }
+.home-go .btn, .session-go .btn { scroll-margin-bottom: -96px; }
+.session:has(.fb) :is(.prompt, .quit-btn, .answer-field, .option) { scroll-margin-bottom: calc(62dvh + 16px); }
 
 /* The feedback: a sheet at the bottom. Its text scrolls, "Další" is always in reach. */
 .fb {
@@ -771,6 +782,8 @@ body:has(.session) .toasts { top: calc(16px + env(safe-area-inset-top)); bottom:
 
 /* A short phone */
 @media (max-height: 700px) and (max-width: 899.98px) {
+  .session-go { position: static; }
+  main:has(> .session) { scroll-padding-bottom: 16px; }
   .count b { font-size: 3.25rem; }
   .count .count-word { font-size: 2.5rem; }
   .count-known b { font-size: 1.75rem; }
@@ -814,6 +827,7 @@ body:has(.session) .toasts { top: calc(16px + env(safe-area-inset-top)); bottom:
   .home-go { padding: 16px 32px 32px; }
   .home:not(:has(.home-go)) .sheet { grid-row: 1 / 3; }
 
+  .session { padding-top: 24px; }
   .session-number .answer { flex: none; }
   .answer-line, .answer-head, .keypad, .session-go { width: 100%; max-width: 480px; }
   .session-go { margin-top: 8px; }
@@ -823,10 +837,10 @@ body:has(.session) .toasts { top: calc(16px + env(safe-area-inset-top)); bottom:
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover { color: var(--text); }
-  .btn:not(:disabled):hover { background: var(--press); }
-  .btn.btn-primary:not(:disabled):hover { background: var(--city-hover); }
-  .option:hover:enabled, .key:hover, a.row:hover, .city-label:hover { background: #1d2738; }
-  .option:is([aria-checked="true"], [aria-pressed="true"]):hover:enabled { background: #22345f; }
+  .btn:not(:disabled):hover:not(:active) { background: #24304a; }
+  .btn.btn-primary:not(:disabled):hover:not(:active) { background: var(--city-hover); }
+  .option:hover:enabled:not(:active), .key:hover:not(:active), a.row:hover:not(:active), .city-label:hover { background: #1d2738; }
+  .option:is([aria-checked="true"], [aria-pressed="true"]):hover:enabled:not(:active) { background: #22345f; }
   .quit-btn:hover { color: var(--text); }
   .back:hover { text-decoration: underline; }
 }

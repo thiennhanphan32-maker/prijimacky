@@ -88,6 +88,7 @@ export function createFallbackGlobe() {
       image ??= context.createImageData(SIZE, SIZE);
       return "ready";
     },
+    dispose() {},
     draw(target, { lon, layout: { cx, cy, r } }) {
       const { data } = image;
       const { at, row: rows, col, light, r: red, g: green, b: blue, a: alpha } = sphere;

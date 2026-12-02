@@ -85,6 +85,7 @@ function nextQuestion(r) {
   r.result = null;
   r.hint = null;
   r.solutionOpen = false;
+  r.sheetTop = 0;
 }
 
 function focusStart(r) {
@@ -111,8 +112,6 @@ function check(r) {
   r.sheetIn = false;
 
   document.getElementById("session-primary")?.focus({ preventScroll: true });
-  const feedback = document.getElementById("session-feedback");
-  feedback?.scrollIntoView({ block: "nearest" });
   announce(feedbackSpeech(question, r.result));
 }
 
@@ -121,7 +120,7 @@ function correctIt(r, hint) {
   r.hint = hint;
   r.ctx.redraw();
   document.getElementById("answer")?.focus({ preventScroll: true });
-  document.getElementById("answer-error")?.scrollIntoView({ block: "nearest" });
+  for (const id of ["answer", "answer-error"]) document.getElementById(id)?.scrollIntoView({ block: "nearest" });
   // emptied first, so the same hint is said again
   announce("");
   setTimeout(() => run === r && r.hint === hint && announce(hint), 50);
@@ -202,6 +201,15 @@ function solution(r) {
     h("ol", { role: "list" }, r.question.solution.map((step) => h("li", { class: "rich" }, renderRich(step)))));
 }
 
+// The text of the sheet. A redraw keeps how far it is scrolled.
+function sheetScroll(r, ...content) {
+  const top = r.sheetTop;
+  const element = h("div", { class: "fb-scroll", onscroll: () => (r.sheetTop = element.scrollTop) }, content);
+  // the page has it right after this screen is drawn
+  queueMicrotask(() => (element.scrollTop = top));
+  return element;
+}
+
 // The road has the same meaning as "Úloha 3 z 8", which screen readers get.
 function road(number, count) {
   const { stops, progress } = roadStops(count, number - 1);
@@ -251,7 +259,7 @@ function questionScreen(r) {
     result
       // it sticks to the bottom and takes its own place under the answer, so the whole question can be scrolled to
       ? h("div", { class: ["fb", result.correct ? "fb-right" : "fb-wrong", r.sheetIn && "fb-in"].filter(Boolean).join(" ") },
-        h("div", { class: "fb-scroll" },
+        sheetScroll(r,
           feedback(r),
           solution(r),
           question.note && h("p", { class: "muted" }, question.note),

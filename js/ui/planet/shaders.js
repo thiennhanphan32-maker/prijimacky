@@ -31,7 +31,7 @@ o=vec4(h,wet,cl,ice);}`;
 // lo2, la2: cos and sin of the turn and the tilt; ctr, R: the planet in device pixels; px: device pixels in one CSS pixel
 export const SURFACE = `${NOISE}uniform sampler2D T;uniform vec2 lo2,la2,ctr;uniform float R,px;
   out vec4 o;
-vec2 uvOf(vec3 p){return vec2(atan(p.x,p.z)/6.2831853+.5,asin(clamp(p.y,-1.,1.))/3.14159265+.5);}
+vec2 uvOf(vec3 p){return vec2(atan(p.x,abs(p.x)+abs(p.z)<1e-6?1e-6:p.z)/6.2831853+.5,asin(clamp(p.y,-1.,1.))/3.14159265+.5);}
 vec4 tx(vec3 p){return textureLod(T,uvOf(p),0.);}
 vec3 toW(vec3 n){float Y=n.y*la2.x+n.z*la2.y,Z=-n.y*la2.y+n.z*la2.x;return vec3(n.x*lo2.x+Z*lo2.y,Y,-n.x*lo2.y+Z*lo2.x);}
 void main(){
@@ -40,7 +40,7 @@ if(r>1.){vec3 e=vec3(p/r,0);float s=smoothstep(-.5,.75,dot(e,L));float d=(r-1.)*
 vec3 n=vec3(p,sqrt(max(0.,1.-r*r))),w=toW(n),lw=toW(L);
 vec4 t=tx(w);float fine=fbm(w*70.,3)-.44;float h=t.x+fine*.035*smoothstep(-.02,.1,t.x);
 float land=smoothstep(-.004,.012,h);
-vec3 ea=normalize(vec3(w.z,0.,-w.x)+1e-5),no=cross(w,ea);float ep=.0032;
+vec3 ea=normalize(vec3(w.z,0.,-w.x)+vec3(1e-4,0.,0.)),no=cross(w,ea);float ep=.0032;
 float hx=tx(normalize(w+ea*ep)).x-tx(normalize(w-ea*ep)).x,hy=tx(normalize(w+no*ep)).x-tx(normalize(w-no*ep)).x;
 vec3 bn=normalize(w-land*(ea*hx+no*hy)*3.4*min(1.,n.z*2.));
 float nd=dot(w,lw),day=smoothstep(-.16,.42,nd),df=max(0.,dot(bn,lw));
@@ -61,6 +61,6 @@ vec3 hv=normalize(L+vec3(0,0,1));float sp=pow(max(0.,dot(n,hv)),42.)*(1.-land)*(
   c+=sunC*sp*.55*day;
 float ch=clamp(.55+(cl-cs)*1.2,.2,1.1);c=mix(c,vec3(.95,.97,1.)*(sunC*day*(.3+1.1*max(0.,nd+.1))*ch+vec3(.035,.05,.085)),cl*(.3+.5*day));
 // air: a blue veil to the edge, a warm stripe where the day ends
-float fr=pow(1.-n.z,2.6);c+=vec3(.20,.44,.98)*fr*(.16+1.15*smoothstep(-.35,.6,nd));c+=vec3(.5,.2,.07)*exp(-pow((nd-.02)/.11,2.))*.10;
-c=1.-exp(-c*1.55);c=pow(c,vec3(.84));float a=clamp((1.-r)*R,0.,1.);
+float fr=pow(max(1.-n.z,0.),2.6);c+=vec3(.20,.44,.98)*fr*(.16+1.15*smoothstep(-.35,.6,nd));float tk=(nd-.02)/.11;c+=vec3(.5,.2,.07)*exp(-tk*tk)*.10;
+c=1.-exp(-max(c,0.)*1.55);c=pow(max(c,0.),vec3(.84));float a=clamp((1.-r)*R,0.,1.);
   o=vec4(c*a,a);}`;

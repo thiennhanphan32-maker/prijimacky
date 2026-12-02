@@ -23,6 +23,7 @@ const statusesOf = (ctx) => statusesFrom(ctx.getState(), ctx.catalog.index.topic
 // The app calls this when it starts and when all the progress is replaced: that is not learning.
 export function remember(ctx) {
   known = statusesOf(ctx);
+  planet?.forget();
 }
 
 export function leave() {
@@ -74,9 +75,11 @@ function showPlanet(ctx, { statuses, percent, stops, header }) {
     return { ...city, kind, word: KIND_LABELS[kind] };
   });
   planet.update({ cities, roads: land.roads, stops, percent, header, text: litText(cityCounts(topics, statuses)) });
-  const lit = newlyLit(topics, known ?? statuses, statuses);
+  const before = known ?? statuses;
   known = statuses;
-  if (lit.length > 0) planet.light(lit);
+  planet.light(newlyLit(topics, before, statuses).map((id) => ({
+    id, from: topicKind(ctx.catalog.index.byId.get(id), before.get(id), ctx.available),
+  })));
   return planet.element;
 }
 

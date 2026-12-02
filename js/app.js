@@ -113,6 +113,7 @@ async function start(catalog) {
     setState(change) {
       const before = store.replacements();
       const saved = store.set(change);
+      if (store.replacements() !== before) home.remember(ctx);
       if (!saved) toast("Pokrok se nepodařilo uložit.");
       // a view that saves while it is being drawn already draws the new state
       if (!rendering) render();
@@ -163,6 +164,7 @@ async function start(catalog) {
   // Takes over what another open copy of the app saved. A running session keeps its question and what is typed.
   function syncCopies() {
     if (!store.sync()) return;
+    home.remember(ctx);
     // before the first screen there is nothing to draw
     if (shownView && shownView !== session) render();
     else updateNav(parseRoute(location.hash));

@@ -2,7 +2,7 @@ import { h, icon } from "../dom.js";
 import { cityMark } from "../mark.js";
 import { SUBJECT_NAMES } from "../../config.js";
 import { entryInvite, untestedCount } from "../../lib/entry.js";
-import { KIND_LABELS, cityCounts, litText, topicKind, zOf } from "../../lib/kinds.js";
+import { KIND_LABELS, cityCounts, litShort, litText, topicKind } from "../../lib/kinds.js";
 import { masteryPercent } from "../../lib/mastery.js";
 import { statusesFrom } from "../../lib/state.js";
 
@@ -36,11 +36,10 @@ export function render(ctx) {
 
   const subjectSection = (subject) => {
     const own = topics.filter((t) => t.subject === subject);
-    const { lit, total } = cityCounts(own, statuses);
     return h("section", { class: "subject", "aria-labelledby": `subject-${subject}` },
       h("div", { class: "subject-head" },
         h("h2", { id: `subject-${subject}` }, SUBJECT_NAMES[subject]),
-        h("p", null, `${masteryPercent(own, statuses)} % · svítí ${lit} ${zOf(total)} ${total}`)),
+        h("p", null, `${masteryPercent(own, statuses)} % · ${litShort(cityCounts(own, statuses))}`)),
       areas.filter((a) => a.subject === subject).map((area) => [
         h("h3", { id: `area-${area.id}` }, area.name),
         h("ul", { class: "topics", role: "list", "aria-labelledby": `area-${area.id}` },

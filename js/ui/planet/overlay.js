@@ -145,7 +145,7 @@ export function drawSky(k, view) {
   arc(k, view);
 }
 
-// glow(i): null, or how far (0 to 1) a newly lit city is. Returns the places of the cities on the screen.
+// glow(i): null, or { from, done } of a newly lit city: the kind it had and how far (0 to 1) the light is. Returns the places of the cities on the screen.
 export function drawCities(k, view) {
   const { cities, lon, layout, stops, selected, glow } = view;
   const points = cities.map((city) => project(city.v, lon, layout));
@@ -155,8 +155,8 @@ export function drawCities(k, view) {
     const fade = Math.min(1, p.z * 3);
     const g = glow(i);
     if (g === null) return SHAPES[cities[i].kind](k, i, p, fade);
-    SHAPES.untested(k, i, p, fade * (1 - g));
-    SHAPES.strong(k, i, p, fade * g);
+    SHAPES[g.from](k, i, p, fade * (1 - g.done));
+    SHAPES.strong(k, i, p, fade * g.done);
   });
   const ring = (i, radius, color, width) => {
     if (points[i].z < EDGE) return;

@@ -1,6 +1,7 @@
 // The planet on the home screen: turning, choosing a city and the label. There is one planet for the whole life of
 // the app: the screen is drawn again and again, but it always gets the same element, so the terrain is baked once.
 import { announce, h, icon } from "../dom.js";
+import { createGlobePlan } from "../../lib/globes.js";
 import { EDGE, hitCity, labelPlace, lonOf, nearTurn, planetLayout, stepCity } from "../../lib/planet.js";
 import { createWebglGlobe } from "./webgl.js";
 import { createFallbackGlobe } from "./fallback.js";
@@ -12,6 +13,7 @@ const MOVING_SCALE = 1.2; // lower resolution while it moves
 const REST_MS = 160;
 const LIGHT_MS = 900;
 const TAP_MOVE = 6;
+const SHEET_OVERLAP = 24; // on a phone the sheet covers this much of the stage, see .sheet
 const WIDE = matchMedia("(min-width: 900px)");
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -37,63 +39,83 @@ export function createPlanet({ onOpen }) {
   let shown = -1;
   let labelSize = null;
 
-  let globe = null;
-  let ready = false;
   let building = 0;
-  let glBroken = false;
   let frame = 0;
   let moving = false;
   let rest = 0;
   let motion = null; // (time) => whether to go on
-  let toLight = []; // ids waiting until the globe is ready
-  let lighting = null; // { ids, done }
+  let toLight = []; // [{ id, from }] waiting until the globe is ready; from: the kind it had before
+  let lighting = null; // { cities: Map id => from, done }
 
   const visible = () => element.isConnected && !document.hidden;
 
   // ---- building the globe, a little at a time
 
+  const plan = createGlobePlan();
+  const globes = { webgl: null, simple: null };
+  const makers = { webgl: () => createWebglGlobe(glCanvas), simple: createFallbackGlobe };
+
   function build() {
     building = 0;
-    if (!visible() || ready) return;
-    globe ??= glBroken ? createFallbackGlobe() : createWebglGlobe(glCanvas);
-    const result = globe.step();
+    const kind = plan.next();
+    if (!visible() || !kind) return;
+    globes[kind] ??= makers[kind]();
+    const result = globes[kind].step();
     if (result === "failed") {
-      if (glBroken) return; // not even the simple one: the plain disc stays
-      glBroken = true;
-      globe = null;
+      dropGlobe(kind);
+      plan.failed(kind);
+      if (plan.over()) toLight = []; // only the plain disc stays
+      ask();
     }
     if (result === "ready") {
-      ready = true;
-      element.dataset.globe = globe.kind;
+      plan.ready(kind);
+      showGlobe();
       startLight();
-      return ask();
     }
     buildLater(result === "wait" ? 16 : 4);
   }
 
   function buildLater(ms) {
-    if (!building && !ready) building = setTimeout(build, ms);
+    if (!building && plan.next()) building = setTimeout(build, ms);
   }
 
-  function dropGlobe(broken) {
-    globe = null;
-    ready = false;
-    glBroken = broken;
-    delete element.dataset.globe;
+  function dropGlobe(kind) {
+    globes[kind]?.dispose();
+    globes[kind] = null;
+  }
+
+  // which canvas is seen
+  function showGlobe() {
+    if (plan.shown()) element.dataset.globe = plan.shown();
+    else delete element.dataset.globe;
     ask();
-    buildLater(0);
   }
 
   glCanvas.addEventListener("webglcontextlost", (event) => {
-    event.preventDefault(); // so it can be restored
-    if (!glBroken) dropGlobe(true);
+    if (!globes.webgl) return; // we let it go ourselves
+    globes.webgl = null; // what it had is gone with the context
+    if (plan.lost()) event.preventDefault(); // so it can be restored
+    showGlobe();
+    buildLater(0);
   });
-  glCanvas.addEventListener("webglcontextrestored", () => dropGlobe(false));
+
+  glCanvas.addEventListener("webglcontextrestored", () => {
+    plan.restored();
+    buildLater(0);
+  });
 
   // ---- drawing: only when something changed
 
   function ask() {
     if (!frame) frame = requestAnimationFrame(draw);
+  }
+
+  // A newly lit city: what it was before, and how far (0 to 1) the light is.
+  function glow(i) {
+    const { id } = model.cities[i];
+    if (lighting?.cities.has(id)) return { from: lighting.cities.get(id), done: lighting.done };
+    const waiting = toLight.find((city) => city.id === id);
+    return waiting ? { from: waiting.from, done: 0 } : null;
   }
 
   function draw(time) {
@@ -107,7 +129,7 @@ export function createPlanet({ onOpen }) {
     const view = {
       ...model, ...size, layout, lon, selected,
       scale: moving ? Math.min(device, MOVING_SCALE) : device,
-      glow: (i) => (lighting?.ids.has(model.cities[i].id) ? lighting.done : toLight.includes(model.cities[i]?.id) ? 0 : null),
+      glow,
     };
     const [w, hh] = [Math.round(size.width * device), Math.round(size.height * device)];
     if (canvas.width !== w) canvas.width = w;
@@ -115,9 +137,10 @@ export function createPlanet({ onOpen }) {
     k.setTransform(device, 0, 0, device, 0, 0);
     k.clearRect(0, 0, size.width, size.height);
     drawSky(k, view);
-    if (!ready) drawPlaceholder(k, view);
-    else if (globe.kind === "webgl") globe.draw(view);
-    else globe.draw(k, view);
+    const kind = plan.shown();
+    if (kind === "webgl") globes.webgl.draw(view);
+    else if (kind === "simple") globes.simple.draw(k, view);
+    else drawPlaceholder(k, view);
     points = drawCities(k, view);
     showLabel();
     if (motion) ask();
@@ -172,7 +195,7 @@ export function createPlanet({ onOpen }) {
       label.href = `#tema/${city.id}`;
       labelSize = { width: label.offsetWidth, height: label.offsetHeight };
     }
-    const { x, y } = labelPlace(points[i], labelSize, { ...size, top: layout.top });
+    const { x, y } = labelPlace(points[i], labelSize, { ...size, height: size.height - (WIDE.matches ? 0 : SHEET_OVERLAP), top: layout.top });
     label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
@@ -196,8 +219,16 @@ export function createPlanet({ onOpen }) {
 
   let drag = null;
 
+  function endDrag() {
+    const id = drag?.id;
+    drag = null;
+    if (id !== undefined && stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+  }
+
   stage.addEventListener("pointerdown", (event) => {
-    if (drag || event.button !== 0) return;
+    // a second finger: the browser zooms, the planet stays
+    if (drag && event.pointerId !== drag.id) return endDrag();
+    if (!event.isPrimary || event.button !== 0) return;
     stopMotion();
     drag = { id: event.pointerId, x: event.clientX, time: event.timeStamp, x0: event.clientX, y0: event.clientY, far: 0, speed: 0 };
     stage.setPointerCapture(event.pointerId);
@@ -205,6 +236,7 @@ export function createPlanet({ onOpen }) {
 
   stage.addEventListener("pointermove", (event) => {
     if (drag?.id !== event.pointerId) return;
+    if (event.buttons === 0) return endDrag(); // it was lifted somewhere else
     const dx = event.clientX - drag.x;
     drag.far = Math.max(drag.far, Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0));
     if (drag.far < TAP_MOVE) return;
@@ -272,9 +304,9 @@ export function createPlanet({ onOpen }) {
   // ---- a newly learned topic
 
   function startLight() {
-    if (toLight.length === 0 || !ready || !layout) return;
-    const ids = new Set(toLight);
-    const first = model.cities.findIndex((city) => ids.has(city.id));
+    if (toLight.length === 0 || !plan.shown() || !layout || !element.isConnected) return;
+    const lit = new Map(toLight.map(({ id, from }) => [id, from]));
+    const first = model.cities.findIndex((city) => lit.has(city.id));
     toLight = [];
     if (first < 0) return;
     stopMotion();
@@ -286,7 +318,7 @@ export function createPlanet({ onOpen }) {
     const to = lon;
     lon = from;
     let start = null;
-    lighting = { ids, done: 0 };
+    lighting = { cities: lit, done: 0 };
     motion = (time) => {
       start ??= time;
       const part = Math.max(0, Math.min(1, (time - start) / LIGHT_MS));
@@ -314,6 +346,9 @@ export function createPlanet({ onOpen }) {
     update(next) {
       const id = model.cities[selected]?.id;
       model = next;
+      endDrag();
+      // the progress may have changed while they were waiting
+      toLight = toLight.filter(({ id: known }) => model.cities.some((city) => city.id === known && city.kind === "strong"));
       selected = id === undefined ? -1 : model.cities.findIndex((city) => city.id === id);
       shown = null; // the label is made again
       stage.setAttribute("aria-label", `Planeta. ${model.text} Šipkami doleva a doprava procházíš témata, Enter téma otevře.`);
@@ -322,19 +357,27 @@ export function createPlanet({ onOpen }) {
         resizes.observe(stage);
         document.addEventListener("visibilitychange", onVisibility);
       }
-      requestAnimationFrame(measure);
+      requestAnimationFrame(() => {
+        measure();
+        startLight();
+      });
       // the screen is painted first
       requestAnimationFrame(() => buildLater(60));
     },
-    light(ids) {
-      toLight = ids;
-      startLight();
+    // Cities of newly learned topics: [{ id, from: the kind before }]. They wait until the globe is ready.
+    light(cities) {
+      toLight = [...toLight, ...cities];
+    },
+    // The progress was replaced: nothing was learned.
+    forget() {
+      toLight = [];
+      stopMotion();
     },
     // Another screen is shown.
     leave() {
       stopMotion();
-      toLight = [];
-      drag = null;
+      endDrag();
+      dismissed = false;
       clearTimeout(rest);
       clearTimeout(building);
       cancelAnimationFrame(frame);

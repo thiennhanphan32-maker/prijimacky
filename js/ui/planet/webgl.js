@@ -115,6 +115,15 @@ export function createWebglGlobe(canvas) {
         return "failed";
       }
     },
+    // Frees what it has on the GPU. The canvas cannot be used again.
+    dispose() {
+      next = null;
+      if (!gl || gl.isContextLost()) return;
+      if (texture) gl.deleteTexture(texture);
+      if (buffer) gl.deleteFramebuffer(buffer);
+      programs.forEach((p) => gl.deleteProgram(p));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
     // scale: device pixels in one CSS pixel
     draw({ lon, layout: { cx, cy, r }, width, height, scale }) {
       const key = [cx, cy, r, width, height, scale].join();
