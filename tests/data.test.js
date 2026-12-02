@@ -1,7 +1,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadJson, loadCatalog, loadBank } from "../js/data.js";
+import { loadJson, loadCatalog, loadBank, bankLoader } from "../js/data.js";
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -50,4 +50,31 @@ test("loadBank validates the bank", async () => {
   await assert.rejects(loadBank("cj-x"), /topicId and questions/);
   serve({ "data/banks/cj-x.json": { topicId: "cj-y", questions: [] } });
   await assert.rejects(loadBank("cj-x"), /cj-y/);
+});
+
+test("bankLoader: calls at the same time share one load, later ones use the kept bank", async () => {
+  let calls = 0;
+  const banks = new Map();
+  const load = bankLoader(banks, async (id) => { calls++; return { topicId: id }; });
+  const [a, b] = await Promise.all([load("cj-x"), load("cj-x")]);
+  assert.equal(a, b);
+  assert.equal(banks.get("cj-x"), a);
+  assert.equal(await load("cj-x"), a);
+  assert.equal(calls, 1);
+  await load("cj-y");
+  assert.equal(calls, 2);
+});
+
+test("bankLoader: a failed load is forgotten, so it can be tried again", async () => {
+  let calls = 0;
+  const banks = new Map();
+  const load = bankLoader(banks, async (id) => {
+    if (++calls === 1) throw new Error("offline");
+    return { topicId: id };
+  });
+  const both = await Promise.allSettled([load("cj-x"), load("cj-x")]);
+  assert.deepEqual(both.map((r) => r.status), ["rejected", "rejected"]);
+  assert.equal(banks.size, 0);
+  assert.equal((await load("cj-x")).topicId, "cj-x");
+  assert.equal(calls, 2);
 });

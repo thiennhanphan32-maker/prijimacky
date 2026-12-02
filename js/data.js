@@ -35,3 +35,22 @@ export async function loadBank(topicId) {
   if (bank.topicId !== topicId) throw new Error(`${path}: is the bank of ${bank.topicId}`);
   return bank;
 }
+
+// Loads each bank once: finished banks stay in `banks`, calls made meanwhile share one load.
+// A failed load is forgotten, so the next call tries again.
+export function bankLoader(banks, load = loadBank) {
+  const pending = new Map();
+  return async (id) => {
+    if (banks.has(id)) return banks.get(id);
+    if (!pending.has(id)) {
+      const loading = load(id)
+        .then((bank) => {
+          banks.set(id, bank);
+          return bank;
+        })
+        .finally(() => pending.delete(id));
+      pending.set(id, loading);
+    }
+    return pending.get(id);
+  };
+}

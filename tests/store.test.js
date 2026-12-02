@@ -64,3 +64,26 @@ test("loadState survives the corrupt-copy write failing", () => {
   assert.equal(r.recovered, true);
   assert.deepEqual(r.state, emptyState());
 });
+
+// A browser that blocks storage throws as soon as `localStorage` is read.
+function withBlockedStorage(run) {
+  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() { throw new DOMException("blocked", "SecurityError"); },
+  });
+  try {
+    run();
+  } finally {
+    if (real) Object.defineProperty(globalThis, "localStorage", real);
+    else delete globalThis.localStorage;
+  }
+}
+
+test("loadState starts clean when the browser blocks storage", () => {
+  withBlockedStorage(() => assert.deepEqual(loadState(), { state: emptyState(), recovered: false }));
+});
+
+test("saveState returns false when the browser blocks storage", () => {
+  withBlockedStorage(() => assert.equal(saveState(emptyState()), false));
+});

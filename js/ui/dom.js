@@ -38,7 +38,7 @@ export function toast(message, ms = 4500) {
 
 let dialogs = 0;
 
-// Shows a modal dialog; build(finish) makes its content. Escape resolves with `cancelled`.
+// Shows a modal dialog; build(finish) makes its content. Escape or leaving the screen resolves with `cancelled`.
 function openDialog(title, cancelled, build) {
   return new Promise((resolve) => {
     const titleId = `dialog-title-${++dialogs}`;
@@ -56,6 +56,11 @@ function openDialog(title, cancelled, build) {
     document.body.append(dialog);
     dialog.showModal();
   });
+}
+
+// The app calls this when the screen changes, before it draws and focuses the new one.
+export function closeDialogs() {
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
 }
 
 export function confirmDialog({ title, text, yes, no }) {

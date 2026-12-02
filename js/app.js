@@ -1,11 +1,11 @@
 // Boot: load data and progress, then show the screen the address asks for.
-import { loadCatalog, loadBank } from "./data.js";
+import { loadCatalog, bankLoader } from "./data.js";
 import { loadState, saveState } from "./store.js";
 import { GENERATORS } from "./generators/index.js";
 import { czPlural, todayString } from "./lib/dates.js";
 import { dueItems } from "./lib/review.js";
 import { parseRoute } from "./lib/routes.js";
-import { h, icon, toast } from "./ui/dom.js";
+import { closeDialogs, h, icon, toast } from "./ui/dom.js";
 import * as home from "./ui/views/home.js";
 import * as map from "./ui/views/map.js";
 import * as topic from "./ui/views/topic.js";
@@ -37,7 +37,7 @@ function today() {
   return dev || todayString();
 }
 
-const errorView = () => h("p", { class: "view", role: "alert" }, LOAD_ERROR);
+const errorView = () => h("div", { class: "view", role: "alert" }, h("h1", null, LOAD_ERROR));
 
 // Draws the navigation once and returns the function that keeps it current.
 function makeNav(ctx) {
@@ -89,14 +89,12 @@ function start(catalog) {
   let rendering = false;
   let shownDay = null;
 
+  const banks = new Map();
   const ctx = {
     catalog,
     available: new Set([...Object.keys(GENERATORS), ...catalog.bankIds]),
-    banks: new Map(),
-    async loadBank(id) {
-      if (!ctx.banks.has(id)) ctx.banks.set(id, await loadBank(id));
-      return ctx.banks.get(id);
-    },
+    banks,
+    loadBank: bankLoader(banks),
     getState: () => state,
     setState(next) {
       state = next;
@@ -140,6 +138,7 @@ function start(catalog) {
   }
 
   function showRoute() {
+    closeDialogs();
     render();
     main.scrollTop = 0;
     focusHeading();
@@ -158,11 +157,9 @@ function start(catalog) {
   render();
 }
 
-let catalog = null;
 try {
-  catalog = await loadCatalog();
+  start(await loadCatalog());
 } catch (err) {
   console.error(err);
   main.replaceChildren(errorView());
 }
-if (catalog) start(catalog);
