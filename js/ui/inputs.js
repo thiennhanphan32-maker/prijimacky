@@ -1,5 +1,6 @@
 // Answer inputs, one per question kind. Each has the same interface:
 // { element, response(), complete(), lock(), showResult(result) }
+// The number input can also show an `error` (why the answer cannot be read) and has clearError().
 //
 // `value` is a response given earlier: the screen is redrawn when the state changes, and an answer must survive it.
 // Elements have fixed ids, so the app can give the focus back after a redraw.
@@ -31,15 +32,17 @@ function keypad(field, onChange) {
   }, key.text)));
 }
 
-function numberInput(question, { onChange, value = "" }) {
+function numberInput(question, { onChange, value = "", error = null }) {
   const { form, unit } = question.answer;
   const touch = matchMedia("(pointer: coarse)").matches;
   const hint = form === "lowest" && h("p", { id: "answer-hint", class: "muted" }, "Zlomek piš jako 3/4.");
   const described = ["session-prompt", unit && "answer-unit", hint && "answer-hint"].filter(Boolean).join(" ");
+  // the hint is said by the live region, so it is not an alert here
+  const problem = error && h("p", { id: "answer-error", class: "error" }, error);
   const field = h("input", {
     id: "answer", type: "text", class: "input answer-field", maxlength: String(MAX_LENGTH), inputmode: touch && "none",
     autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "done",
-    "aria-describedby": described, oninput: onChange,
+    "aria-describedby": problem ? `${described} answer-error` : described, "aria-invalid": problem && "true", oninput: onChange,
   });
   field.value = value;
   const keys = touch ? keypad(field, onChange) : null;
@@ -47,10 +50,16 @@ function numberInput(question, { onChange, value = "" }) {
     element: h("div", { class: "answer" },
       h("label", { for: "answer" }, "Odpověď"),
       h("div", { class: "answer-line" }, field, unit && h("span", { id: "answer-unit" }, unit)),
+      problem,
       hint,
       keys),
     response: () => field.value,
     complete: () => field.value.trim() !== "",
+    clearError() {
+      problem?.remove();
+      field.removeAttribute("aria-invalid");
+      field.setAttribute("aria-describedby", described);
+    },
     lock() {
       field.readOnly = true;
       keys?.remove();

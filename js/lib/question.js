@@ -43,6 +43,7 @@ function validateNumber(q, errors) {
   if (a.unit !== undefined && (typeof a.unit !== "string" || a.unit === "" || BAD_TEXT.test(a.unit))) {
     errors.push("answer.unit: must be a non-empty string");
   }
+  if (a.unknown !== undefined && !/^[a-z]$/.test(a.unknown)) errors.push("answer.unknown: must be a small letter");
 }
 
 function validateChoice(q, errors) {

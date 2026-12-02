@@ -51,7 +51,7 @@ function substituteBracket(k, x0, b, e) {
 }
 
 function body(prompt, x0, solution, meta) {
-  return { kind: "number", prompt, answer: { value: x0, form: "any" }, solution, meta };
+  return { kind: "number", prompt, answer: { value: x0, form: "any", unknown: "x" }, solution, meta };
 }
 
 // "Členy s x … čísla …" step for ax + b = cx + d; zero numbers are not written.

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseNumber, checkAnswer, givenText, expectedText, feedbackSpeech } from "../js/lib/answers.js";
+import { GENERATORS } from "../js/generators/index.js";
+import { richToText } from "../js/lib/rich.js";
 
 const M = "−";
 const EN = "–";
@@ -50,7 +52,7 @@ test("parseNumber fractions", () => {
 test("parseNumber bad input", () => {
   assert.equal(reason(""), "empty");
   assert.equal(reason("   "), "empty");
-  for (const t of ["abc", "1,2,3", "1..2", "12 34", "+3", "3-", "--3", "1,"]) {
+  for (const t of ["abc", "1,2,3", "1..2", "12 34", "3-", "--3", "1,"]) {
     assert.equal(reason(t), "format", t);
   }
   assert.equal(reason(undefined), "empty");
@@ -200,4 +202,107 @@ test("feedbackSpeech: sentences end with a full stop and choices are read as wor
     "Správně! Správná odpověď: Býk.");
   assert.equal(say({ kind: "statements", statements: [["a"], ["b"]], truth: [true, false] }, [true, false]),
     "Správně! Správná odpověď: Platí, Neplatí.");
+});
+
+test("parseNumber: spaces, plus and other hyphens", () => {
+  const same = [
+    ["- 3", -3], ["−  3", -3], ["+3", 3], ["+ 3", 3], ["‑3", -3], ["‑ 3", -3],
+    ["1 200", 1200], ["- 1 200", -1200], [" 12 ", 12],
+  ];
+  for (const [text, n] of same) assert.deepEqual(val(text), { n, d: 1 }, JSON.stringify(text));
+  for (const text of ["3 / 4", "3 /4", "3/ 4", "+3/4", "+ 3 / 4", "6 / 8"]) assert.deepEqual(val(text), { n: 3, d: 4 }, text);
+  assert.deepEqual(val("- 3 / 4"), { n: -3, d: 4 });
+  assert.deepEqual(val("- 0,5"), { n: -1, d: 2 });
+  for (const text of ["1 1 / 2", "+1 1/2", "- 1 1/2", "1 1/2"]) assert.equal(reason(text), "mixed", text);
+  assert.deepEqual(parseNumber("1 200 / 3").raw, { n: 1200, d: 3 });
+});
+
+test("parseNumber: what is not one number stays unreadable", () => {
+  const bad = [
+    "5,", "5.", ",5", "+-3", "-+3", "- -3", "+", "-", "/", "3/", "/4", "3/-4", "3/ -4", "1/2/3", "3 4", "1 2 3",
+    "5 + 3", "5 - 3", "2 * 3", "x", "x = 5", "x=", "1\n2", "\n-\n3", "5 minut", "5 procent", "5 korun", "5,-", "1e3", "0x10", "½",
+  ];
+  for (const text of bad) assert.equal(parseNumber(text).ok, false, text);
+});
+
+test("parseNumber: the words for a unit, only for that unit", () => {
+  const forms = {
+    min: ["36", "36 min", "36min", "36 minut", "36 minuty", "36 minuta", "36 MINUT"],
+    "%": ["36", "36 %", "36%", "36 procent", "36 procenta", "36 Procent"],
+    "Kč": ["36", "36 Kč", "36 korun", "36 koruna", "36 koruny", "36,-", "36,–", "36,- Kč", "36 ,-"],
+  };
+  for (const [unit, texts] of Object.entries(forms)) {
+    for (const text of texts) assert.deepEqual(val(text, { unit }), { n: 36, d: 1 }, `${unit}: ${text}`);
+    for (const [other, words] of Object.entries(forms)) {
+      if (other === unit) continue;
+      // a percent sign was always dropped
+      for (const text of words.slice(1).filter((t) => !t.endsWith("%"))) {
+        assert.equal(parseNumber(text, { unit }).ok, false, `${unit}: ${text}`);
+      }
+    }
+  }
+  assert.deepEqual(val("1 200,50 korun", { unit: "Kč" }), { n: 2401, d: 2 });
+  for (const text of ["36,", "36, Kč", "korun", ",-", "36,-5", "36 minut minut", "36 korun korun"]) {
+    assert.equal(parseNumber(text, { unit: "Kč" }).ok, false, text);
+  }
+  assert.equal(parseNumber("36 minut minut", { unit: "min" }).ok, false);
+  assert.equal(parseNumber("36 hodin", { unit: "min" }).ok, false);
+});
+
+test("parseNumber: \"x =\" only for an equation with that unknown", () => {
+  for (const text of ["x = 5", "x=5", "X =5", " x= 5 ", "x = +5", "x = 5", "5"]) {
+    assert.deepEqual(val(text, { unknown: "x" }), { n: 5, d: 1 }, text);
+  }
+  assert.deepEqual(val("x = - 3 / 4", { unknown: "x" }), { n: -3, d: 4 });
+  for (const text of ["y = 5", "2x = 5", "-x = 5", "x 5", "x = x = 5", "x = ", "x", "= 5", "5 = x", "x = 1 1/2", "x == 5"]) {
+    assert.equal(parseNumber(text, { unknown: "x" }).ok, false, text);
+  }
+});
+
+test("checkAnswer: an answer that cannot be read is marked, a wrong one is not", () => {
+  const q = { kind: "number", answer: { value: { n: 3, d: 4 }, form: "lowest", unknown: "x" } };
+  for (const text of ["abc", "", "1 1/2", "3/0", "5,", "y = 3/4"]) {
+    const r = checkAnswer(q, text);
+    assert.equal(r.unreadable, true, text);
+    assert.equal(r.correct, false, text);
+    assert.equal(typeof r.hint, "string", text);
+  }
+  for (const text of ["6/8", "0,75", "1/2", "5"]) {
+    const r = checkAnswer(q, text);
+    assert.equal(r.unreadable, undefined, text);
+    assert.equal(r.correct, false, text);
+  }
+  assert.equal(checkAnswer(q, "x = 3 / 4").correct, true);
+});
+
+test("equations say what the unknown is, other questions do not", () => {
+  for (const [id, { generate }] of Object.entries(GENERATORS)) {
+    for (let seed = 1; seed <= 200; seed++) {
+      const { kind, answer, prompt } = generate(seed);
+      if (kind !== "number") continue;
+      assert.equal(answer.unknown, id === "ma-rovnice" ? "x" : undefined, richToText(prompt));
+    }
+  }
+});
+
+// For every generated question: each spelling of a number is right exactly when its value is the answer.
+test("no spelling makes a wrong value right", () => {
+  for (const { generate } of Object.values(GENERATORS)) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const q = generate(seed);
+      if (q.kind !== "number") continue;
+      const { value: { n, d }, unit, unknown } = q.answer;
+      for (const [vn, right] of [[n, true], [n + d, false], [n - d, false], [-n, n === 0], [n * 10, n === 0], [n + 1, false]]) {
+        const abs = Math.abs(vn);
+        const plain = d === 1 || vn % d === 0 ? String(abs / d) : `${abs}/${d}`;
+        const spaced = plain.replace("/", " / ");
+        const signs = vn < 0 ? ["-", "− ", "‑"] : ["", "+", "+ "];
+        const before = ["", unknown && `${unknown} = `].filter((t) => t !== undefined);
+        const after = ["", ...({ min: [" minut"], "%": [" procent"], "Kč": [" korun", ",-"] }[unit] ?? [])];
+        for (const b of before) for (const s of signs) for (const a of after) for (const t of [plain, spaced]) {
+          assert.equal(checkAnswer(q, `${b}${s}${t}${a}`).correct, right, `${richToText(q.prompt)} ${b}${s}${t}${a}`);
+        }
+      }
+    }
+  }
 });

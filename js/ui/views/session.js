@@ -3,13 +3,14 @@ import { announce, h, promptDialog } from "../dom.js";
 import { createInput } from "../inputs.js";
 import { renderRich } from "../rich.js";
 import { GENERATORS } from "../../generators/index.js";
-import { checkAnswer, expectedText, feedbackSpeech, givenText, verdictText } from "../../lib/answers.js";
+import { expectedText, feedbackSpeech, givenText, verdictText } from "../../lib/answers.js";
+import { attempt, markBlocksDone, recordAttempt } from "../../lib/attempt.js";
 import { resolveQuestion } from "../../lib/resolve.js";
 import { richToText } from "../../lib/rich.js";
 import { createRng, randomSeed } from "../../lib/rng.js";
-import { answerCurrent, createSession, currentItem, finishedBlocks, isFinished, summarize } from "../../lib/session.js";
+import { createSession, currentItem, summarize } from "../../lib/session.js";
 import { banksNeeded, buildItems, emptyBlocks, emptyMessage } from "../../lib/start.js";
-import { addReport, markBlockDone, recordAnswer, statusesFrom } from "../../lib/state.js";
+import { addReport, statusesFrom } from "../../lib/state.js";
 import { todayPlan } from "./home.js";
 import { statusChip } from "./map.js";
 
@@ -59,11 +60,11 @@ async function prepare(r) {
 
     const items = buildItems(request);
     r.session = createSession(items, route.mode);
-    r.planDate = plan?.date;
+    r.plan = plan;
     nextQuestion(r);
     if (items.length === 0) r.status = "empty";
     const empty = plan ? emptyBlocks(plan, items) : [];
-    if (empty.length > 0) ctx.setState(markDone(r, ctx.getState(), empty));
+    if (empty.length > 0) ctx.setState(markBlocksDone(ctx.getState(), plan, empty));
     else ctx.redraw();
     focusStart(r);
   } catch (err) {
@@ -75,15 +76,13 @@ async function prepare(r) {
   }
 }
 
-// The date guards against a plan that was replaced by a new day's plan.
-const markDone = (r, state, blocks) => blocks.reduce((s, block) => markBlockDone(s, r.planDate, block), state);
-
 function nextQuestion(r) {
   const item = currentItem(r.session);
   r.status = item ? "question" : "end";
   r.question = item && resolveQuestion(item.ref, { generators: GENERATORS, banks: r.ctx.banks });
   r.response = undefined;
   r.result = null;
+  r.hint = null;
   r.solutionOpen = false;
 }
 
@@ -99,20 +98,28 @@ function focusStart(r) {
 function check(r) {
   if (r.result) return;
   const { ctx, question } = r;
-  const { ref, topicId } = question;
-  r.result = checkAnswer(question, r.response);
+  const tried = attempt(r.session, question, r.response);
+  if (tried.result.unreadable) return correctIt(r, tried.result.hint);
+  Object.assign(r, tried);
   r.checkedAt = performance.now();
   r.solutionOpen = !r.result.correct;
-  r.session = answerCurrent(r.session, r.result.correct);
-
-  let state = recordAnswer(ctx.getState(), { ref, topicId, correct: r.result.correct }, ctx.today());
-  if (r.planDate) state = markDone(r, state, finishedBlocks(r.session));
-  ctx.setState(state);
+  ctx.setState(recordAttempt(ctx.getState(), { ...tried, question, plan: r.plan, today: ctx.today() }));
 
   document.getElementById("session-primary")?.focus({ preventScroll: true });
   const feedback = document.getElementById("session-feedback");
   feedback?.scrollIntoView({ block: "nearest" });
   announce(feedbackSpeech(question, r.result));
+}
+
+// An answer that cannot be read does not count: the student corrects it.
+function correctIt(r, hint) {
+  r.hint = hint;
+  r.ctx.redraw();
+  document.getElementById("answer")?.focus({ preventScroll: true });
+  document.getElementById("answer-error")?.scrollIntoView({ block: "nearest" });
+  // emptied first, so the same hint is said again
+  announce("");
+  requestAnimationFrame(() => run === r && r.hint === hint && announce(hint));
 }
 
 function next(r) {
@@ -198,8 +205,14 @@ function questionScreen(r) {
   }, result ? "Další" : "Zkontrolovat");
   const input = createInput(question, {
     value: r.response,
+    error: r.hint,
     onChange() {
       r.response = input.response();
+      if (r.hint) {
+        r.hint = null;
+        announce("");
+        input.clearError();
+      }
       primary.disabled = !input.complete();
       if (question.kind === "letter") prompt.replaceChildren(renderRich(question.prompt, { fills: fills() }));
     },

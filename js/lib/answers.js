@@ -2,10 +2,17 @@ import { frac, equals } from "./fraction.js";
 import { formatNumber, formatFraction } from "./format.js";
 import { richToSpeech, richToText } from "./rich.js";
 
-const GROUPED = /^(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d+))?$/;
-const FRACTION = /^(-?)(\d+)\/(\d+)$/;
-const THOUSANDS_FRACTION = /^(-?)(\d{1,3}(?:[ \u00A0]\d{3})+)\/(\d+)$/;
-const MIXED = /^-?\d+[  ]+\d+\/\d+$/;
+// All of these are tried on text with plain spaces and without a sign.
+const GROUPED = /^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d+))?$/;
+const FRACTION = /^(\d+|\d{1,3}(?: \d{3})+)\/(\d+)$/;
+const MIXED = /^\d+ +(\d+)\/(\d+)$/;
+
+// Other ways to write the unit after the number.
+const UNIT_WORDS = {
+  min: ["minut", "minuty", "minuta"],
+  "%": ["procent", "procenta"],
+  "Kč": ["korun", "koruny", "koruna"],
+};
 
 const HINTS = {
   empty: "Napiš odpověď.",
@@ -13,11 +20,6 @@ const HINTS = {
   mixed: "Smíšené číslo zapiš jako zlomek, třeba 3/2.",
   "zero-denominator": "Jmenovatel nesmí být 0.",
 };
-
-function isProperMixed(t) {
-  const m = /^-?\d+[ \u00A0]+(\d+)\/(\d+)$/.exec(t);
-  return m !== null && Number(m[1]) < Number(m[2]);
-}
 
 const fail = (reason) => ({ ok: false, reason });
 
@@ -27,29 +29,45 @@ function stripSuffix(t, suffix) {
   return lower.endsWith(s) ? t.slice(0, t.length - s.length).trimEnd() : t;
 }
 
-export function parseNumber(text, { unit } = {}) {
+function stripUnit(t, unit) {
+  const suffix = [unit, ...(UNIT_WORDS[unit] ?? [])].find((s) => t.toLowerCase().endsWith(s.toLowerCase()));
+  const bare = suffix ? stripSuffix(t, suffix) : t;
+  return unit === "Kč" ? stripSuffix(bare, ",-") : bare;
+}
+
+// "x = 5" -> "5"
+function stripUnknown(t, unknown) {
+  const [, letter, rest] = /^(\p{L}) *= *(.*)$/u.exec(t) ?? [];
+  return letter?.toLowerCase() === unknown ? rest : t;
+}
+
+// unit: the unit of the answer; unknown: the letter (lower case) of an equation's unknown.
+export function parseNumber(text, { unit, unknown } = {}) {
   let t = String(text ?? "").trim();
   if (t === "") return fail("empty");
-  t = t.replace(/[−–]/g, "-");
+  t = t.replace(/[−–‑]/g, "-").replace(/[  ]/g, " ");
+  if (unknown) t = stripUnknown(t, unknown);
   if (t.endsWith("%")) t = t.slice(0, -1).trimEnd();
-  else if (unit) t = stripSuffix(t, unit);
-  if (t === "") return fail("format");
+  else if (unit) t = stripUnit(t, unit);
+  const [, sign, rest] = /^([+-]?) *([^]*)$/.exec(t);
+  const negative = sign === "-";
+  t = rest.replace(/ *\/ */g, "/");
 
-  const tf = THOUSANDS_FRACTION.exec(t);
-  const f = tf && !isProperMixed(t) ? [t, tf[1], tf[2].replace(/[ \u00A0]/g, ""), tf[3]] : FRACTION.exec(t);
+  const mixed = MIXED.exec(t);
+  const proper = mixed !== null && Number(mixed[1]) < Number(mixed[2]);
+  const f = proper ? null : FRACTION.exec(t);
   if (f) {
-    const n = Number(f[2]) * (f[1] ? -1 : 1);
-    const d = Number(f[3]);
+    const n = Number(f[1].replaceAll(" ", "")) * (negative ? -1 : 1);
+    const d = Number(f[2]);
     if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) return fail("format");
     if (d === 0) return fail("zero-denominator");
     return { ok: true, value: frac(n, d), raw: { n, d }, isFraction: true };
   }
-  if (MIXED.test(t)) return fail("mixed");
+  if (mixed) return fail("mixed");
 
-  const negative = t.startsWith("-");
-  const m = GROUPED.exec(negative ? t.slice(1) : t);
+  const m = GROUPED.exec(t);
   if (!m) return fail("format");
-  const intPart = m[1].replace(/[  ]/g, "");
+  const intPart = m[1].replaceAll(" ", "");
   const decPart = m[2] ?? "";
   const n = Number(intPart + decPart) * (negative ? -1 : 1);
   const d = 10 ** decPart.length;
@@ -66,8 +84,9 @@ function expectedNumber(answer) {
 function checkNumber(q, response) {
   const { answer } = q;
   const expected = expectedNumber(answer);
-  const parsed = parseNumber(response, { unit: answer.unit });
-  if (!parsed.ok) return { correct: false, expected, hint: HINTS[parsed.reason] };
+  const parsed = parseNumber(response, { unit: answer.unit, unknown: answer.unknown });
+  // nothing to judge: the student corrects it
+  if (!parsed.ok) return { correct: false, unreadable: true, expected, hint: HINTS[parsed.reason] };
   if (!equals(parsed.value, answer.value)) return { correct: false, expected };
   if (answer.form === "lowest") {
     if (parsed.isFraction && parsed.raw.d !== parsed.value.d) {
