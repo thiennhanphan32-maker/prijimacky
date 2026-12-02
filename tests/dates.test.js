@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { todayString, addDays, daysBetween, czPlural, countdown, formatDay } from "../js/lib/dates.js";
+import { todayString, addDays, daysBetween, czPlural, countdown, countdownParts, formatDay } from "../js/lib/dates.js";
 
 test("todayString uses local calendar fields around midnight", () => {
   assert.equal(todayString(new Date(2027, 2, 28, 23, 30)), "2027-03-28");
@@ -43,4 +43,13 @@ test("countdown", () => {
 
 test("formatDay: Czech date that does not wrap", () => {
   assert.equal(formatDay("2026-12-05"), "5. 12. 2026");
+});
+
+test("countdown of the home screen", () => {
+  assert.deepEqual(countdownParts("2026-12-02"), { big: "131", small: "dní do přijímaček" });
+  assert.deepEqual(countdownParts("2027-04-10"), { big: "2", small: "dny do přijímaček" });
+  assert.deepEqual(countdownParts("2027-04-11"), { big: "1", small: "den do přijímaček" });
+  assert.deepEqual(countdownParts("2027-04-12"), { big: "Dnes", small: "jsou přijímačky" });
+  assert.deepEqual(countdownParts("2027-04-13"), { big: "Dnes", small: "je 2. termín přijímaček" });
+  assert.deepEqual(countdownParts("2027-04-14"), { big: "", small: "Přijímačky už proběhly" });
 });

@@ -39,6 +39,15 @@ export function countdown(today, examDate = EXAM_DATE, secondDate = SECOND_EXAM_
   return { days, text };
 }
 
+// The countdown for the home screen: what is big and what is under it.
+export function countdownParts(today) {
+  const { days, text } = countdown(today);
+  if (days > 0) return { big: String(days), small: `${czPlural(days, ["den", "dny", "dní"])} do přijímaček` };
+  if (days === 0) return { big: "Dnes", small: "jsou přijímačky" };
+  if (today === SECOND_EXAM_DATE) return { big: "Dnes", small: "je 2. termín přijímaček" };
+  return { big: "", small: `Přijímačky ${text}` };
+}
+
 export function formatDay(day) {
   const [y, m, d] = day.split("-").map(Number);
   return `${d}. ${m}. ${y}`;
