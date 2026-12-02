@@ -1,0 +1,168 @@
+// Boot: load data and progress, then show the screen the address asks for.
+import { loadCatalog, loadBank } from "./data.js";
+import { loadState, saveState } from "./store.js";
+import { GENERATORS } from "./generators/index.js";
+import { czPlural, todayString } from "./lib/dates.js";
+import { dueItems } from "./lib/review.js";
+import { parseRoute } from "./lib/routes.js";
+import { h, icon, toast } from "./ui/dom.js";
+import * as home from "./ui/views/home.js";
+import * as map from "./ui/views/map.js";
+import * as topic from "./ui/views/topic.js";
+import * as placeholder from "./ui/views/placeholder.js";
+
+const VIEWS = { home, map, topic };
+const LOAD_ERROR = "Web se nepodařilo načíst. Zkus stránku obnovit.";
+
+// screens: route names (or session modes) that belong to the item; the first is the item's own screen.
+const NAV = [
+  { hash: "#dnes", label: "Dnes", icon: "today", screens: ["home", "plan"] },
+  { hash: "#mapa", label: "Mapa", icon: "map", screens: ["map", "topic", "practice", "entry"] },
+  { hash: "#chyby", label: "Chyby", icon: "mistakes", screens: ["mistakes", "review"] },
+  { hash: "#nanecisto", label: "Nanečisto", icon: "mock", screens: ["mock"] },
+  { hash: "#pokrok", label: "Pokrok", icon: "progress", screens: ["progress"] },
+];
+
+const shell = document.getElementById("app");
+const main = document.getElementById("main");
+const nav = document.getElementById("nav");
+
+function today() {
+  let dev = null;
+  try {
+    dev = localStorage.getItem("prijimacky:dev-today");
+  } catch {
+    // storage is blocked: use the real date
+  }
+  return dev || todayString();
+}
+
+const errorView = () => h("p", { class: "view", role: "alert" }, LOAD_ERROR);
+
+// Draws the navigation once and returns the function that keeps it current.
+function makeNav(ctx) {
+  const items = NAV.map((item) => {
+    const badge = item.hash === "#chyby" ? h("span", { class: "badge" }) : null;
+    const link = h("a", { class: "tab", href: item.hash },
+      h("span", { class: "tab-icon" }, icon(item.icon), badge),
+      h("span", null, item.label));
+    return { ...item, link, badge };
+  });
+  nav.replaceChildren(...items.map((item) => item.link));
+
+  return (route) => {
+    const due = dueItems(ctx.getState().review, ctx.today()).length;
+    for (const { screens, link, badge } of items) {
+      const at = screens.indexOf(route.mode ?? route.name);
+      if (at < 0) link.removeAttribute("aria-current");
+      else link.setAttribute("aria-current", at === 0 ? "page" : "true");
+      if (!badge) continue;
+      badge.hidden = due === 0;
+      badge.textContent = due > 99 ? "99+" : String(due);
+      if (due === 0) link.removeAttribute("aria-label");
+      else link.setAttribute("aria-label", `Chyby, ${due} ${czPlural(due, ["úloha", "úlohy", "úloh"])} k opakování`);
+    }
+  };
+}
+
+// The tab order follows the layout: tabs below the content on a phone, the sidebar before it on a laptop.
+function placeNav() {
+  const wide = matchMedia("(min-width: 900px)");
+  const place = () => (wide.matches ? shell.prepend(nav) : shell.append(nav));
+  wide.addEventListener("change", place);
+  place();
+  nav.hidden = false;
+}
+
+function focusHeading() {
+  const heading = main.querySelector("h1");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+function start(catalog) {
+  const loaded = loadState();
+  let state = loaded.state;
+  if (loaded.recovered) toast("Uložený pokrok byl poškozený, začínáme znovu. Kopie zůstala v prohlížeči.");
+
+  let rendering = false;
+  let shownDay = null;
+
+  const ctx = {
+    catalog,
+    available: new Set([...Object.keys(GENERATORS), ...catalog.bankIds]),
+    banks: new Map(),
+    async loadBank(id) {
+      if (!ctx.banks.has(id)) ctx.banks.set(id, await loadBank(id));
+      return ctx.banks.get(id);
+    },
+    getState: () => state,
+    setState(next) {
+      state = next;
+      if (!saveState(next)) toast("Pokrok se nepodařilo uložit.");
+      // a view that saves while it is being drawn already draws the new state
+      if (!rendering) render();
+    },
+    today,
+    navigate(hash) {
+      if (location.hash === hash) showRoute();
+      else location.hash = hash;
+    },
+    toast,
+  };
+
+  const updateNav = makeNav(ctx);
+
+  function render() {
+    const route = parseRoute(location.hash);
+    const focused = main.contains(document.activeElement) ? document.activeElement : null;
+    let view;
+    rendering = true;
+    try {
+      view = (VIEWS[route.name] ?? placeholder).render(ctx, route);
+    } catch (err) {
+      console.error(err);
+      view = errorView();
+    } finally {
+      rendering = false;
+    }
+    main.replaceChildren(view);
+    updateNav(route);
+    shownDay = ctx.today();
+    const title = main.querySelector("h1")?.textContent ?? "Přijímačky";
+    document.title = title === "Přijímačky" ? title : `${title} · Přijímačky`;
+    if (!focused) return;
+    // redrawing must not drop the keyboard focus
+    const same = focused.id ? document.getElementById(focused.id) : null;
+    if (same) same.focus({ preventScroll: true });
+    else focusHeading();
+  }
+
+  function showRoute() {
+    render();
+    main.scrollTop = 0;
+    focusHeading();
+  }
+
+  addEventListener("hashchange", showRoute);
+  // Left open overnight: the countdown, the plan and the badge must be today's.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || shownDay === ctx.today()) return;
+    const route = parseRoute(location.hash);
+    if (route.name === "home") render();
+    else updateNav(route);
+  });
+
+  placeNav();
+  render();
+}
+
+let catalog = null;
+try {
+  catalog = await loadCatalog();
+} catch (err) {
+  console.error(err);
+  main.replaceChildren(errorView());
+}
+if (catalog) start(catalog);
