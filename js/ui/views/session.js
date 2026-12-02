@@ -120,7 +120,7 @@ function correctIt(r, hint) {
   document.getElementById("answer-error")?.scrollIntoView({ block: "nearest" });
   // emptied first, so the same hint is said again
   announce("");
-  requestAnimationFrame(() => run === r && r.hint === hint && announce(hint));
+  setTimeout(() => run === r && r.hint === hint && announce(hint), 50);
 }
 
 function next(r) {
