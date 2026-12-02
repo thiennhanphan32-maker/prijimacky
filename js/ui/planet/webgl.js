@@ -69,12 +69,18 @@ export function createWebglGlobe(canvas) {
     return bake(0);
   }
 
-  // a strip at a time: the whole terrain at once could block a weak phone for seconds
+  // a strip at a time, and the next one when the GPU has the last one: the whole terrain at once could block a weak
+  // phone for seconds
   const bake = (y) => () => {
     gl.scissor(0, y, BAKE_WIDTH, STRIP);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
-    return y + STRIP < BAKE_HEIGHT ? bake(y + STRIP) : finish;
+    return function wait() {
+      if (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) return wait;
+      gl.deleteSync(done);
+      return y + STRIP < BAKE_HEIGHT ? bake(y + STRIP) : finish;
+    };
   };
 
   function finish() {

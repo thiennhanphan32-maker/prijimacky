@@ -1,6 +1,6 @@
 // The planet on the home screen: turning, choosing a city and the label. There is one planet for the whole life of
 // the app: the screen is drawn again and again, but it always gets the same element, so the terrain is baked once.
-import { announce, h } from "../dom.js";
+import { announce, h, icon } from "../dom.js";
 import { EDGE, hitCity, labelPlace, lonOf, nearTurn, planetLayout, stepCity } from "../../lib/planet.js";
 import { createWebglGlobe } from "./webgl.js";
 import { createFallbackGlobe } from "./fallback.js";
@@ -19,10 +19,11 @@ export function createPlanet({ onOpen }) {
   const glCanvas = h("canvas", { class: "planet-canvas planet-globe", "aria-hidden": "true" });
   const canvas = h("canvas", { class: "planet-canvas", "aria-hidden": "true" });
   const stage = h("div", { id: "planet", class: "planet-stage", tabindex: "0", role: "application" }, glCanvas, canvas);
-  const labelName = h("p", { class: "city-name" });
-  const labelState = h("p", { class: "city-state" });
-  const labelLink = h("a", { id: "city-link", class: "city-link" }, "Otevřít téma");
-  const label = h("div", { class: "city-label", hidden: true }, labelName, labelState, labelLink);
+  const labelName = h("span", { class: "city-name" });
+  const labelState = h("span", { class: "city-state" });
+  const label = h("a", { id: "city-link", class: "city-label", hidden: true },
+    h("span", { class: "city-text" }, labelName, " ", labelState),
+    icon("next"));
   const element = h("div", { class: "planet" }, stage, label);
   const k = canvas.getContext("2d");
 
@@ -67,7 +68,7 @@ export function createPlanet({ onOpen }) {
       startLight();
       return ask();
     }
-    buildLater(result === "wait" ? 40 : 8);
+    buildLater(result === "wait" ? 16 : 4);
   }
 
   function buildLater(ms) {
@@ -160,7 +161,7 @@ export function createPlanet({ onOpen }) {
     if (i !== shown) {
       shown = i;
       labelSize = null;
-      if (i < 0 && label.contains(document.activeElement)) stage.focus({ preventScroll: true });
+      if (i < 0 && document.activeElement === label) stage.focus({ preventScroll: true });
       label.hidden = i < 0;
     }
     if (i < 0) return;
@@ -168,8 +169,7 @@ export function createPlanet({ onOpen }) {
       const city = model.cities[i];
       labelName.textContent = city.name;
       labelState.textContent = city.word;
-      labelLink.href = `#tema/${city.id}`;
-      labelLink.setAttribute("aria-label", `Otevřít téma ${city.name}`);
+      label.href = `#tema/${city.id}`;
       labelSize = { width: label.offsetWidth, height: label.offsetHeight };
     }
     const { x, y } = labelPlace(points[i], labelSize, { ...size, top: layout.top });
@@ -265,7 +265,7 @@ export function createPlanet({ onOpen }) {
 
   element.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || label.hidden) return;
-    if (label.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    if (document.activeElement === label) stage.focus({ preventScroll: true });
     select(-1);
   });
 
@@ -285,9 +285,10 @@ export function createPlanet({ onOpen }) {
     if (STILL.matches) return ask();
     const to = lon;
     lon = from;
-    const start = performance.now();
+    let start = null;
     lighting = { ids, done: 0 };
     motion = (time) => {
+      start ??= time;
       const part = Math.max(0, Math.min(1, (time - start) / LIGHT_MS));
       lon = from + (to - from) * (1 - (1 - part) ** 4);
       if (lighting) lighting.done = Math.max(0, (part - 0.4) / 0.6);
