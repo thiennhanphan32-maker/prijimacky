@@ -4,7 +4,7 @@
 //
 // `value` is a response given earlier: the screen is redrawn when the state changes, and an answer must survive it.
 // Elements have fixed ids, so the app can give the focus back after a redraw.
-import { h } from "./dom.js";
+import { h, icon } from "./dom.js";
 import { renderRich } from "./rich.js";
 import { TRUTH_WORDS } from "../lib/answers.js";
 import { ERASE, KEYS, eraseText, insertText } from "../lib/keypad.js";
@@ -12,7 +12,7 @@ import { ERASE, KEYS, eraseText, insertText } from "../lib/keypad.js";
 const MAX_LENGTH = 30;
 
 const answerTag = (ok, text) => h("span", { class: ok ? "tag tag-right" : "tag tag-wrong" },
-  h("span", { "aria-hidden": "true" }, ok ? "✓ " : "✗ "), text);
+  icon(ok ? "check" : "cross"), text);
 
 function keypad(field, onChange) {
   const press = (key) => {
@@ -29,7 +29,7 @@ function keypad(field, onChange) {
     onmousedown: (event) => event.preventDefault(),
   }, KEYS.map((key) => h("button", {
     type: "button", class: "key", "aria-label": key.label, onclick: () => press(key.text),
-  }, key.text)));
+  }, key.text === ERASE ? icon("erase") : key.text)));
 }
 
 function numberInput(question, { onChange, value = "", error = null }) {
@@ -48,10 +48,9 @@ function numberInput(question, { onChange, value = "", error = null }) {
   const keys = touch ? keypad(field, onChange) : null;
   return {
     element: h("div", { class: "answer" },
-      h("label", { for: "answer" }, "Odpověď"),
+      h("div", { class: "answer-head" }, h("label", { for: "answer" }, "Odpověď"), hint),
       h("div", { class: "answer-line" }, field, unit && h("span", { id: "answer-unit" }, unit)),
       problem,
-      hint,
       keys),
     response: () => field.value,
     complete: () => field.value.trim() !== "",

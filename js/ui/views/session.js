@@ -1,5 +1,5 @@
 // Practice screen. The session lives in `run`, not in the page: every state change redraws the whole screen.
-import { announce, h, promptDialog } from "../dom.js";
+import { announce, h, icon, promptDialog, svg } from "../dom.js";
 import { createInput } from "../inputs.js";
 import { renderRich } from "../rich.js";
 import { GENERATORS } from "../../generators/index.js";
@@ -7,6 +7,7 @@ import { expectedText, feedbackSpeech, givenText, verdictText } from "../../lib/
 import { attempt, markBlocksDone, recordAttempt } from "../../lib/attempt.js";
 import { resolveQuestion } from "../../lib/resolve.js";
 import { richToText } from "../../lib/rich.js";
+import { ROAD_WIDTH, roadStops } from "../../lib/road.js";
 import { createRng, randomSeed } from "../../lib/rng.js";
 import { createSession, currentItem, summarize } from "../../lib/session.js";
 import { banksNeeded, buildItems, emptyBlocks, emptyMessage } from "../../lib/start.js";
@@ -103,8 +104,11 @@ function check(r) {
   Object.assign(r, tried);
   r.checkedAt = performance.now();
   r.solutionOpen = !r.result.correct;
+  r.sheetIn = true;
   const today = ctx.today();
   ctx.setState((state) => recordAttempt(state, { ...tried, question, plan: r.plan, today }));
+  // a later redraw must not slide the sheet in again
+  r.sheetIn = false;
 
   document.getElementById("session-primary")?.focus({ preventScroll: true });
   const feedback = document.getElementById("session-feedback");
@@ -176,8 +180,8 @@ function feedback(r) {
   // choices can have fractions and powers, so they are drawn, not written
   const expected = question.kind === "choice" ? renderRich(question.choices[question.correct]) : expectedText(question, result);
   // screen readers get this text from the live region (announce), which a redraw does not replace
-  return h("div", { id: "session-feedback", class: result.correct ? "feedback feedback-right" : "feedback feedback-wrong" },
-    h("p", { class: "verdict" }, h("span", { "aria-hidden": "true" }, result.correct ? "✓ " : "✗ "), verdictText(result)),
+  return h("div", { id: "session-feedback", class: "feedback" },
+    h("p", { class: "verdict" }, icon(result.correct ? "check" : "cross"), verdictText(result)),
     h("p", { class: "rich" }, "Správná odpověď: ", h("strong", null, expected)),
     result.hint && h("p", null, result.hint));
 }
@@ -193,9 +197,20 @@ function solution(r) {
     }, "Ukázat řešení");
   }
   // the same id as the button: it takes over the focus
-  return h("section", { class: "card solution", "aria-labelledby": "session-solution" },
+  return h("section", { class: "solution", "aria-labelledby": "session-solution" },
     h("h2", { id: "session-solution", tabindex: "-1" }, "Řešení"),
     h("ol", { role: "list" }, r.question.solution.map((step) => h("li", { class: "rich" }, renderRich(step)))));
+}
+
+// The road has the same meaning as "Úloha 3 z 8", which screen readers get.
+function road(number, count) {
+  const { stops, progress } = roadStops(count, number - 1);
+  return h("p", { class: "road" },
+    h("span", { class: "visually-hidden" }, `Úloha ${number} z ${count}`),
+    svg("svg", { viewBox: `0 0 ${ROAD_WIDTH} 24`, "aria-hidden": "true" },
+      svg("path", { class: "road-line", d: `M${stops[0].x} 12H${stops.at(-1).x}` }),
+      svg("path", { class: "road-line road-done", d: `M${stops[0].x} 12H${progress}` }),
+      stops.map(({ x, r: radius, state }) => svg("circle", { class: `road-stop road-${state}`, cx: x, cy: 12, r: radius }))));
 }
 
 function questionScreen(r) {
@@ -203,7 +218,7 @@ function questionScreen(r) {
   const fills = () => (question.kind === "letter" ? r.response : undefined);
   const prompt = h("p", { id: "session-prompt", class: "prompt rich", tabindex: "-1" }, renderRich(question.prompt, { fills: fills() }));
   const primary = h("button", {
-    type: "button", id: "session-primary", class: "btn btn-primary", onclick: () => (result ? next(r) : check(r)),
+    type: "button", id: "session-primary", class: "btn btn-primary btn-go", onclick: () => (result ? next(r) : check(r)),
   }, result ? "Další" : "Zkontrolovat");
   const input = createInput(question, {
     value: r.response,
@@ -226,21 +241,23 @@ function questionScreen(r) {
   }
 
   const number = result ? session.index : session.index + 1;
-  return h("div", { class: "view session" },
+  return h("div", { class: `view session session-${question.kind}` },
     h("header", { class: "session-top" },
-      h("p", { class: "mono" },
-        h("span", { class: "visually-hidden" }, "Úloha "), `${number} / ${session.items.length}`),
-      h("button", { type: "button", id: "session-quit", class: "btn btn-small", onclick: () => back(r) }, "Konec"),
+      road(number, session.items.length),
+      h("button", { type: "button", id: "session-quit", class: "quit-btn", onclick: () => back(r) }, "Konec"),
       h("h1", null, topicOf(r, question.topicId)?.name ?? "Cvičení")),
     prompt,
     input.element,
-    result && [
-      feedback(r),
-      solution(r),
-      question.note && h("p", { class: "muted" }, question.note),
-      h("button", { type: "button", id: "session-report", class: "link-btn", onclick: () => report(r) }, "V úloze je chyba"),
-    ],
-    h("div", { class: result ? "actions session-actions stick" : "actions session-actions" }, primary));
+    result
+      // it sticks to the bottom and takes its own place under the answer, so the whole question can be scrolled to
+      ? h("div", { class: ["fb", result.correct ? "fb-right" : "fb-wrong", r.sheetIn && "fb-in"].filter(Boolean).join(" ") },
+        h("div", { class: "fb-scroll" },
+          feedback(r),
+          solution(r),
+          question.note && h("p", { class: "muted" }, question.note),
+          h("button", { type: "button", id: "session-report", class: "link-btn", onclick: () => report(r) }, "V úloze je chyba")),
+        h("div", { class: "fb-go" }, primary))
+      : h("div", { class: "session-go" }, primary));
 }
 
 function endScreen(r) {

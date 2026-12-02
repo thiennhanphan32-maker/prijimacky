@@ -1,5 +1,6 @@
 // Progress, settings, backup and reported questions.
 import { confirmDialog, h } from "../dom.js";
+import { cityMark } from "../mark.js";
 import { SUBJECT_NAMES } from "../../config.js";
 import { BackupError, UNREADABLE, backupFileName, makeBackup, readBackup, restoreErrorText } from "../../lib/backup.js";
 import { STATUS_LABELS, masteryPercent, statusCounts } from "../../lib/mastery.js";
@@ -21,12 +22,12 @@ export function leave() {
 function subjectCard(ctx, subject, statuses) {
   const topics = ctx.catalog.index.topics.filter((t) => t.subject === subject);
   const { paperOnly, ...counts } = statusCounts(topics, statuses);
-  return h("section", { class: `card subject-${subject}`, "aria-labelledby": `progress-${subject}` },
+  return h("section", { class: "card", "aria-labelledby": `progress-${subject}` },
     h("h2", { id: `progress-${subject}` },
-      `${SUBJECT_NAMES[subject]} `, h("span", { class: "mono" }, `${masteryPercent(topics, statuses)} %`)),
+      `${SUBJECT_NAMES[subject]} `, h("span", { class: "percent" }, `${masteryPercent(topics, statuses)} %`)),
     h("ul", { class: "chips", role: "list" },
-      Object.entries(counts).map(([status, n]) => h("li", { class: `chip chip-${status}` }, `${STATUS_LABELS[status]}: ${n}`)),
-      paperOnly > 0 && h("li", { class: "chip chip-none" }, `Jen na papíře: ${paperOnly}`)));
+      Object.entries(counts).map(([status, n]) => h("li", { class: `chip chip-${status}` }, cityMark(status), `${STATUS_LABELS[status]}: ${n}`)),
+      paperOnly > 0 && h("li", { class: "chip chip-paper" }, cityMark("paper"), `Jen na papíře: ${paperOnly}`)));
 }
 
 // Settings

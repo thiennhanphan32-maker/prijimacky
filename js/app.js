@@ -122,6 +122,7 @@ async function start(catalog) {
     // Replaces all the progress, or nothing: when it cannot be saved, the current one stays.
     restore(next) {
       if (!store.replace(next)) return false;
+      home.remember(ctx);
       render();
       refreshWhen(loadReviewBanks());
       return true;
@@ -169,6 +170,7 @@ async function start(catalog) {
   }
 
   const updateNav = makeNav(ctx);
+  home.remember(ctx);
 
   function render() {
     const route = parseRoute(location.hash);

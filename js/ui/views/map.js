@@ -1,15 +1,14 @@
 import { h, icon } from "../dom.js";
+import { cityMark } from "../mark.js";
 import { SUBJECT_NAMES } from "../../config.js";
 import { entryInvite, untestedCount } from "../../lib/entry.js";
-import { STATUS_LABELS, masteryPercent } from "../../lib/mastery.js";
+import { KIND_LABELS, cityCounts, litText, topicKind, zOf } from "../../lib/kinds.js";
+import { masteryPercent } from "../../lib/mastery.js";
 import { statusesFrom } from "../../lib/state.js";
 
 export function statusChip(ctx, topic, status) {
-  let kind = status;
-  let text = STATUS_LABELS[status];
-  if (topic.paperOnly) [kind, text] = ["none", "Jen na papíře"];
-  else if (!ctx.available.has(topic.id)) [kind, text] = ["none", "Připravuji"];
-  return h("span", { class: `chip chip-${kind}` }, text);
+  const kind = topicKind(topic, status, ctx.available);
+  return h("span", { class: `chip chip-${kind}` }, cityMark(kind), KIND_LABELS[kind]);
 }
 
 // The way to the entry test of everything, or nothing when all is tested.
@@ -22,12 +21,13 @@ export function entryLink(ctx) {
 }
 
 function topicRow(ctx, topic, status) {
+  const kind = topicKind(topic, status, ctx.available);
   return h("li", null,
-    h("a", { class: "row", href: `#tema/${topic.id}` },
+    h("a", { class: `row row-${kind}`, href: `#tema/${topic.id}` },
+      cityMark(kind),
       h("span", { class: "row-name" }, topic.name),
       " ",
-      statusChip(ctx, topic, status),
-      icon("next")));
+      h("span", { class: "row-state" }, KIND_LABELS[kind])));
 }
 
 export function render(ctx) {
@@ -35,16 +35,25 @@ export function render(ctx) {
   const statuses = statusesFrom(ctx.getState(), topics);
 
   const subjectSection = (subject) => {
-    const percent = masteryPercent(topics.filter((t) => t.subject === subject), statuses);
-    return h("section", { class: `subject subject-${subject}`, "aria-labelledby": `subject-${subject}` },
-      h("h2", { id: `subject-${subject}` },
-        `${SUBJECT_NAMES[subject]} `, h("span", { class: "mono" }, `${percent} %`)),
+    const own = topics.filter((t) => t.subject === subject);
+    const { lit, total } = cityCounts(own, statuses);
+    return h("section", { class: "subject", "aria-labelledby": `subject-${subject}` },
+      h("div", { class: "subject-head" },
+        h("h2", { id: `subject-${subject}` }, SUBJECT_NAMES[subject]),
+        h("p", null, `${masteryPercent(own, statuses)} % · svítí ${lit} ${zOf(total)} ${total}`)),
       areas.filter((a) => a.subject === subject).map((area) => [
         h("h3", { id: `area-${area.id}` }, area.name),
-        h("ul", { class: "rows", role: "list", "aria-labelledby": `area-${area.id}` },
+        h("ul", { class: "topics", role: "list", "aria-labelledby": `area-${area.id}` },
           topics.filter((t) => t.area === area.id).map((t) => topicRow(ctx, t, statuses.get(t.id)))),
       ]));
   };
 
-  return h("div", { class: "view" }, h("h1", null, "Mapa"), entryLink(ctx), subjectSection("ma"), subjectSection("cj"));
+  return h("div", { class: "view" },
+    h("header", null,
+      h("h1", null, "Mapa"),
+      h("p", { class: "big-percent" }, `${masteryPercent(topics, statuses)} %`, h("span", { class: "visually-hidden" }, " už umím")),
+      h("p", null, litText(cityCounts(topics, statuses)))),
+    entryLink(ctx),
+    subjectSection("ma"),
+    subjectSection("cj"));
 }

@@ -75,7 +75,7 @@ function timerScreen(ctx, test) {
   if (left > 0) ticking = setInterval(tick, 500, ctx);
   return h("div", { class: "view" },
     h("h1", null, `${SUBJECT_NAMES[test.subject]} ${testName(test)}`),
-    h("p", { id: "mock-clock", class: "clock mono", role: "timer", "aria-label": "Zbývající čas" }, clockText(left)),
+    h("p", { id: "mock-clock", class: "clock", role: "timer", "aria-label": "Zbývající čas" }, clockText(left)),
     h("p", { id: "mock-over", class: "time-over", hidden: left > 0 }, "Čas vypršel."),
     h("div", { class: "btn-row" }, pdfLinks(test)),
     h("div", { class: "actions" },
@@ -247,7 +247,7 @@ function testRow(ctx, test) {
 
 function testSection(ctx, subject) {
   const { tests, listing } = ctx.catalog.tests;
-  return h("section", { class: `subject subject-${subject}`, "aria-labelledby": `mock-${subject}` },
+  return h("section", { class: "subject", "aria-labelledby": `mock-${subject}` },
     h("h2", { id: `mock-${subject}` }, `${SUBJECT_NAMES[subject]} (${EXAM_MINUTES[subject]} min)`),
     h("ul", { class: "rows", role: "list" }, tests.filter((t) => t.subject === subject).map((t) => testRow(ctx, t))),
     h("div", { class: "actions" },
